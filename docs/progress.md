@@ -2,7 +2,7 @@
 
 Update this file at the end of every prompt.
 
-**Next prompt:** 6
+**Next prompt:** 7
 **Live address:** https://nurse-app-rust.vercel.app
 
 | Prompt | Status | Notes |
@@ -12,7 +12,7 @@ Update this file at the end of every prompt.
 | 3 Colours and parts | Done | 16 parts in `components/ui/`, shown at /design (hidden on the live app). Logo saved. Approved on iPhone 13 Pro view |
 | 4 Menu and screens | Done | Bottom menu on phones, pill bar on desktop, 5 screens with empty states, installable with icons |
 | 5 Put it online | Done | Vercel, auto-deploys from `main`. APP_URL set. Hidden from search engines (robots.txt, noindex tag and header). Checked on iPhone 14 Pro view |
-| 6 Database | Not started | |
+| 6 Database | Done (Vercel DATABASE_URL step with owner) | Neon project nurse-app in AWS Frankfurt. Branches: production (real, empty) and test (invented people). 2 migrations. 30 tests pass |
 | 7 Sign in | Not started | |
 | 8 PIN and roles | Not started | |
 | 9 People | Not started | |
@@ -38,12 +38,8 @@ Update this file at the end of every prompt.
 ## To do in a later prompt
 Agreed in prompt 1. Ask before each database change, as usual.
 
-- **Prompt 6:** change the seed visit dates (now 11/01/2027, in the future) to dates relative to today, so they show on Today and do not trip the "time in the future" warning.
-- **Prompt 6:** add a trigger so `people.updated_at` changes on every edit.
-- **Prompt 6:** keep the history of contacts and reminders in `audit_log`, as rule 7 requires. Suggested way:
-  - Contacts: record every change.
-  - Reminders: record when it is created, moved, finished or cancelled, but skip the repeat-count updates so the log is not flooded.
-  - app_users: record role and active changes, but never copy `pin_hash` into the log.
+- **Prompt 7:** Better Auth adds its own tables. Add them as a new migration, and apply to both branches.
+- **Later:** Vercel Preview deployments have no `DATABASE_URL` yet. When a preview needs data, give Preview the **test** branch's pooled address, never the real one.
 - **Prompts 8, 10, 11, 12, 23:** add the tables or columns each one needs (wrong-PIN count and lock time, import batch for undo, double-save guard, edit version, settings). Each prompt asks before changing the database.
 - **Prompt 10:** allow the invented example CSV in Git (for example `!tests/fixtures/*.csv`), because `.gitignore` ignores every `*.csv`. Ask about all the form fields listed in `docs/decisions.md`.
 - **Prompt 14:** decide whether open visits get their own section on Today (flow.md) or only a number (design.md).
@@ -66,3 +62,11 @@ Agreed in prompt 1. Ask before each database change, as usual.
 - "/" sends you to /today. Login will be added in front of it in prompt 7.
 - Screens live in `app/(app)/`. The bell and profile sit in each screen's header on phones, and in the top bar on desktop.
 - The black "N" circle in the corner is the Next.js tool on your computer only. It does not appear on the live app.
+- **Database:** Neon project `nurse-app`, region AWS Europe (Frankfurt), Postgres 18. The region cannot be changed later. Vercel functions also run in Frankfurt (`vercel.json`), so the app and database sit side by side.
+- **Branches:** `production` holds real records only and has no seed. `test` holds invented people only, never expires, and is reloaded with `npm run db:seed:test` (the script refuses to touch the real branch).
+- **.env.local lines:** `DATABASE_URL` (line 7, pooled, used by the app), `DATABASE_URL_UNPOOLED` (line 9, direct, used for migrations), `DATABASE_URL_TEST` (line 11, test branch, direct, used by tests and the seed). Only `DATABASE_URL` goes into Vercel.
+- **Changing the database:** edit `db/schema.sql`, run `npx drizzle-kit generate --custom --name=what_changed`, write the SQL in the new file, then `npm run db:migrate:test`, `npm run db:migrate`, and pull `lib/db/schema.ts` again. A test checks that `schema.sql` and the migrations match.
+- **Writes:** every change goes through `writeAs(userId, tx => ...)` in `lib/db/write.ts`. The database refuses changes to recorded tables without a user (agreed 22/12/2026), and keeps history of contacts, reminders and app_users without the PIN hash.
+- Drizzle stays on the stable 0.45 line. Version 1 was still a release candidate on 22/12/2026.
+- Connections use `sslmode=verify-full` (set in code), because `pg` is changing what `require` means.
+- Database tests run on the test branch inside transactions that are rolled back. They skip when `DATABASE_URL_TEST` is missing.

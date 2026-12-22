@@ -1,2 +1,252 @@
-// Filled in from the database after the first migration.
-export {};
+// Generated from the database with drizzle-kit pull, then times switched to Date values.
+// Do not edit by hand: change db/schema.sql, add a migration, apply it, and pull again.
+import { pgTable, index, check, uuid, text, date, boolean, timestamp, foreignKey, uniqueIndex, numeric, unique, integer, bigint, jsonb, pgView } from "drizzle-orm/pg-core"
+import { sql } from "drizzle-orm"
+
+
+
+export const people = pgTable("people", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	kind: text().notNull(),
+	fullName: text("full_name").notNull(),
+	sex: text(),
+	dateOfBirth: date("date_of_birth"),
+	className: text("class_name"),
+	bloodGroup: text("blood_group"),
+	genotype: text(),
+	conditions: text(),
+	surgeries: text(),
+	dietaryNeeds: text("dietary_needs"),
+	vaccines: text().array(),
+	allergyStatus: text("allergy_status").default('not_recorded').notNull(),
+	active: boolean().default(true).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+}, (table) => [
+	index("people_name_idx").using("btree", sql`lower(full_name)`),
+	check("people_kind_check", sql`kind = ANY (ARRAY['pupil'::text, 'staff'::text])`),
+	check("people_sex_check", sql`sex = ANY (ARRAY['F'::text, 'M'::text])`),
+	check("people_blood_group_check", sql`blood_group = ANY (ARRAY['A+'::text, 'A-'::text, 'B+'::text, 'B-'::text, 'AB+'::text, 'AB-'::text, 'O+'::text, 'O-'::text])`),
+	check("people_allergy_status_check", sql`allergy_status = ANY (ARRAY['not_recorded'::text, 'none'::text, 'listed'::text])`),
+]);
+
+export const allergies = pgTable("allergies", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	personId: uuid("person_id").notNull(),
+	substance: text().notNull(),
+	reaction: text(),
+}, (table) => [
+	index("allergies_person_idx").using("btree", table.personId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.personId],
+			foreignColumns: [people.id],
+			name: "allergies_person_id_fkey"
+		}).onDelete("cascade"),
+]);
+
+export const contacts = pgTable("contacts", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	personId: uuid("person_id").notNull(),
+	fullName: text("full_name").notNull(),
+	relation: text(),
+	phone: text(),
+	email: text(),
+	isPrimary: boolean("is_primary").default(false).notNull(),
+}, (table) => [
+	index("contacts_person_idx").using("btree", table.personId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.personId],
+			foreignColumns: [people.id],
+			name: "contacts_person_id_fkey"
+		}).onDelete("cascade"),
+	check("contacts_check", sql`(phone IS NOT NULL) OR (email IS NOT NULL)`),
+]);
+
+export const medicineConsents = pgTable("medicine_consents", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	personId: uuid("person_id").notNull(),
+	medicine: text().notNull(),
+	allowed: boolean().notNull(),
+	schoolYear: text("school_year").notNull(),
+	recordedAt: timestamp("recorded_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+}, (table) => [
+	uniqueIndex("medicine_consents_once").using("btree", sql`person_id`, sql`lower(medicine)`, sql`school_year`),
+	foreignKey({
+			columns: [table.personId],
+			foreignColumns: [people.id],
+			name: "medicine_consents_person_id_fkey"
+		}).onDelete("cascade"),
+]);
+
+export const visits = pgTable("visits", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	personId: uuid("person_id").notNull(),
+	occurredAt: timestamp("occurred_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+	complaint: text().notNull(),
+	description: text(),
+	cause: text(),
+	place: text(),
+	temperatureC: numeric("temperature_c", { precision: 3, scale:  1 }),
+	firstAid: text("first_aid"),
+	followUp: text("follow_up"),
+	parentInformedAt: timestamp("parent_informed_at", { withTimezone: true, mode: 'date' }),
+	checkBackChoice: text("check_back_choice").default('not_chosen').notNull(),
+	status: text().default('open').notNull(),
+	closedAt: timestamp("closed_at", { withTimezone: true, mode: 'date' }),
+	enteredBy: uuid("entered_by").notNull(),
+	entryMethod: text("entry_method").default('typed').notNull(),
+	removedAt: timestamp("removed_at", { withTimezone: true, mode: 'date' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+}, (table) => [
+	index("visits_person_idx").using("btree", table.personId.asc().nullsLast().op("timestamptz_ops"), table.occurredAt.desc().nullsFirst().op("timestamptz_ops")),
+	index("visits_time_idx").using("btree", table.occurredAt.asc().nullsLast().op("timestamptz_ops")),
+	foreignKey({
+			columns: [table.personId],
+			foreignColumns: [people.id],
+			name: "visits_person_id_fkey"
+		}),
+	foreignKey({
+			columns: [table.enteredBy],
+			foreignColumns: [appUsers.id],
+			name: "visits_entered_by_fkey"
+		}),
+	check("visits_temperature_c_check", sql`(temperature_c >= (30)::numeric) AND (temperature_c <= (45)::numeric)`),
+	check("visits_check_back_choice_check", sql`check_back_choice = ANY (ARRAY['not_chosen'::text, 'set'::text, 'not_needed'::text])`),
+	check("visits_status_check", sql`status = ANY (ARRAY['open'::text, 'closed'::text])`),
+	check("visits_entry_method_check", sql`entry_method = ANY (ARRAY['typed'::text, 'voice'::text])`),
+	check("visits_check", sql`(status = 'closed'::text) = (closed_at IS NOT NULL)`),
+]);
+
+export const appUsers = pgTable("app_users", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	authUserId: text("auth_user_id").notNull(),
+	fullName: text("full_name").notNull(),
+	role: text().notNull(),
+	pinHash: text("pin_hash"),
+	active: boolean().default(true).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+}, (table) => [
+	unique("app_users_auth_user_id_key").on(table.authUserId),
+	check("app_users_role_check", sql`role = ANY (ARRAY['nurse'::text, 'head'::text])`),
+]);
+
+export const visitUpdates = pgTable("visit_updates", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	visitId: uuid("visit_id").notNull(),
+	happenedAt: timestamp("happened_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+	note: text().notNull(),
+	enteredBy: uuid("entered_by").notNull(),
+	removedAt: timestamp("removed_at", { withTimezone: true, mode: 'date' }),
+}, (table) => [
+	index("visit_updates_visit_idx").using("btree", table.visitId.asc().nullsLast().op("timestamptz_ops"), table.happenedAt.asc().nullsLast().op("timestamptz_ops")),
+	foreignKey({
+			columns: [table.visitId],
+			foreignColumns: [visits.id],
+			name: "visit_updates_visit_id_fkey"
+		}),
+	foreignKey({
+			columns: [table.enteredBy],
+			foreignColumns: [appUsers.id],
+			name: "visit_updates_entered_by_fkey"
+		}),
+]);
+
+export const medicinesGiven = pgTable("medicines_given", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	visitId: uuid("visit_id").notNull(),
+	medicine: text().notNull(),
+	dose: text().notNull(),
+	givenAt: timestamp("given_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+	givenBy: uuid("given_by").notNull(),
+	overrideReason: text("override_reason"),
+	removedAt: timestamp("removed_at", { withTimezone: true, mode: 'date' }),
+}, (table) => [
+	index("medicines_given_visit_idx").using("btree", table.visitId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.visitId],
+			foreignColumns: [visits.id],
+			name: "medicines_given_visit_id_fkey"
+		}),
+	foreignKey({
+			columns: [table.givenBy],
+			foreignColumns: [appUsers.id],
+			name: "medicines_given_given_by_fkey"
+		}),
+]);
+
+export const reminders = pgTable("reminders", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	visitId: uuid("visit_id"),
+	title: text().notNull(),
+	dueAt: timestamp("due_at", { withTimezone: true, mode: 'date' }).notNull(),
+	status: text().default('pending').notNull(),
+	version: integer().default(1).notNull(),
+	timesSent: integer("times_sent").default(0).notNull(),
+	queueMessageId: text("queue_message_id"),
+	createdBy: uuid("created_by").notNull(),
+	finishedAt: timestamp("finished_at", { withTimezone: true, mode: 'date' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+}, (table) => [
+	index("reminders_due_idx").using("btree", table.dueAt.asc().nullsLast().op("timestamptz_ops")).where(sql`(status = 'pending'::text)`),
+	foreignKey({
+			columns: [table.visitId],
+			foreignColumns: [visits.id],
+			name: "reminders_visit_id_fkey"
+		}),
+	foreignKey({
+			columns: [table.createdBy],
+			foreignColumns: [appUsers.id],
+			name: "reminders_created_by_fkey"
+		}),
+	check("reminders_status_check", sql`status = ANY (ARRAY['pending'::text, 'done'::text, 'cancelled'::text])`),
+]);
+
+export const pushDevices = pgTable("push_devices", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	userId: uuid("user_id").notNull(),
+	endpoint: text().notNull(),
+	p256Dh: text().notNull(),
+	auth: text().notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.userId],
+			foreignColumns: [appUsers.id],
+			name: "push_devices_user_id_fkey"
+		}).onDelete("cascade"),
+	unique("push_devices_endpoint_key").on(table.endpoint),
+]);
+
+export const auditLog = pgTable("audit_log", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "audit_log_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
+	tableName: text("table_name").notNull(),
+	rowId: uuid("row_id").notNull(),
+	action: text().notNull(),
+	oldRow: jsonb("old_row"),
+	newRow: jsonb("new_row"),
+	changedBy: uuid("changed_by"),
+	changedAt: timestamp("changed_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+}, (table) => [
+	index("audit_log_row_idx").using("btree", table.tableName.asc().nullsLast().op("text_ops"), table.rowId.asc().nullsLast().op("text_ops"), table.changedAt.desc().nullsFirst().op("text_ops")),
+]);
+export const dailyLog = pgView("daily_log", {	visitId: uuid("visit_id"),
+	logDate: date("log_date"),
+	logTime: text("log_time"),
+	fullName: text("full_name"),
+	kind: text(),
+	className: text("class_name"),
+	sex: text(),
+	complaint: text(),
+	description: text(),
+	cause: text(),
+	place: text(),
+	firstAid: text("first_aid"),
+	medicines: text(),
+	followUp: text("follow_up"),
+	updates: text(),
+	parentInformedAt: timestamp("parent_informed_at", { withTimezone: true, mode: 'date' }),
+	status: text(),
+	enteredBy: text("entered_by"),
+	occurredAt: timestamp("occurred_at", { withTimezone: true, mode: 'date' }),
+}).as(sql`SELECT v.id AS visit_id, (v.occurred_at AT TIME ZONE 'Africa/Lagos'::text)::date AS log_date, to_char((v.occurred_at AT TIME ZONE 'Africa/Lagos'::text), 'FMHH12:MI AM'::text) AS log_time, p.full_name, p.kind, p.class_name, p.sex, v.complaint, v.description, v.cause, v.place, v.first_aid, ( SELECT string_agg((m.medicine || ', '::text) || m.dose, ' '::text ORDER BY m.given_at) AS string_agg FROM medicines_given m WHERE m.visit_id = v.id AND m.removed_at IS NULL) AS medicines, v.follow_up, ( SELECT string_agg((to_char((u.happened_at AT TIME ZONE 'Africa/Lagos'::text), 'FMHH12:MI AM'::text) || ' '::text) || u.note, '; '::text ORDER BY u.happened_at) AS string_agg FROM visit_updates u WHERE u.visit_id = v.id AND u.removed_at IS NULL) AS updates, v.parent_informed_at, v.status, s.full_name AS entered_by, v.occurred_at FROM visits v JOIN people p ON p.id = v.person_id JOIN app_users s ON s.id = v.entered_by WHERE v.removed_at IS NULL;`);

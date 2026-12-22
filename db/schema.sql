@@ -3,7 +3,10 @@
 --
 -- Before each write, inside the same transaction, the server runs:
 --   select set_config('app.user_id', '<app_users.id>', true);
--- so the audit log knows who made the change.
+-- so the audit log knows who made the change. Recorded tables refuse changes without it.
+--
+-- This file describes the whole design. The database is built from db/migrations/,
+-- one numbered file per change. When this file changes, add a matching migration.
 
 begin;
 
@@ -155,23 +158,65 @@ create table audit_log (
 );
 create index audit_log_row_idx on audit_log (table_name, row_id, changed_at desc);
 
--- Keep the earlier version of every changed record.
+-- Keep the earlier version of every changed record, and insist on knowing who changed it.
+-- Columns named as trigger arguments (for example pin_hash) are left out of the history.
 create function record_change() returns trigger language plpgsql as $$
+declare
+  who uuid := nullif(current_setting('app.user_id', true), '')::uuid;
+  hidden text[] := coalesce(tg_argv, '{}'::text[]);
 begin
+  if who is null then
+    raise exception 'Refused: no user set for this change to %', tg_table_name
+      using hint = 'Write through writeAs() in lib/db/write.ts, which sets app.user_id.';
+  end if;
+
   insert into audit_log (table_name, row_id, action, old_row, new_row, changed_by)
   values (
     tg_table_name,
     case when tg_op = 'DELETE' then old.id else new.id end,
     tg_op,
-    case when tg_op = 'INSERT' then null else to_jsonb(old) end,
-    case when tg_op = 'DELETE' then null else to_jsonb(new) end,
-    nullif(current_setting('app.user_id', true), '')::uuid
+    case when tg_op = 'INSERT' then null else to_jsonb(old) - hidden end,
+    case when tg_op = 'DELETE' then null else to_jsonb(new) - hidden end,
+    who
   );
   return null;
 end $$;
 
+create function touch_updated_at() returns trigger language plpgsql as $$
+begin
+  new.updated_at := now();
+  return new;
+end $$;
+
+create trigger people_touch before update on people
+  for each row execute function touch_updated_at();
+
 create trigger people_audit after insert or update or delete on people
   for each row execute function record_change();
+create trigger contacts_audit after insert or update or delete on contacts
+  for each row execute function record_change();
+
+-- Reminders: record creation, moves, finishing and cancelling, but not each repeat alert.
+create trigger reminders_audit after insert or delete on reminders
+  for each row execute function record_change();
+create trigger reminders_audit_update after update on reminders
+  for each row
+  when (old.due_at is distinct from new.due_at
+     or old.status is distinct from new.status
+     or old.title is distinct from new.title
+     or old.visit_id is distinct from new.visit_id)
+  execute function record_change();
+
+-- User accounts: record who exists and their role. The PIN hash never enters the history.
+create trigger app_users_audit after insert or delete on app_users
+  for each row execute function record_change('pin_hash');
+create trigger app_users_audit_update after update on app_users
+  for each row
+  when (old.role is distinct from new.role
+     or old.active is distinct from new.active
+     or old.full_name is distinct from new.full_name
+     or old.auth_user_id is distinct from new.auth_user_id)
+  execute function record_change('pin_hash');
 create trigger allergies_audit after insert or update or delete on allergies
   for each row execute function record_change();
 create trigger consents_audit after insert or update or delete on medicine_consents

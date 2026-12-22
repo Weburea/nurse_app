@@ -12,7 +12,11 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "db:check": "node scripts/db-check.mjs",
+    "db:migrate": "node scripts/migrate.mjs production",
+    "db:migrate:test": "node scripts/migrate.mjs test",
+    "db:seed:test": "node scripts/seed-test.mjs"
   },
   "dependencies": {
     "@vercel/functions": "^4.0.7",
