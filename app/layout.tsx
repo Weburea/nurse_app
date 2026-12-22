@@ -13,6 +13,7 @@ export const metadata: Metadata = {
   title: { default: APP_NAME, template: `%s | ${APP_NAME}` },
   description: "Log visits, check back on people and print reports.",
   applicationName: APP_NAME,
+  robots: { index: false, follow: false },
   appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },
 };
 
