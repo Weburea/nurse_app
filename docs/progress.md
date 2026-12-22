@@ -1,0 +1,54 @@
+# Progress
+
+Update this file at the end of every prompt.
+
+**Next prompt:** 2
+**Live address:** not yet
+
+| Prompt | Status | Notes |
+|---|---|---|
+| 1 Understand and check | Done | Git connected to GitHub on `main`. Node 24 LTS and Git 2.47 installed |
+| 2 Create the app | Not started | |
+| 3 Colours and parts | Not started | |
+| 4 Menu and screens | Not started | |
+| 5 Put it online | Not started | |
+| 6 Database | Not started | |
+| 7 Sign in | Not started | |
+| 8 PIN and roles | Not started | |
+| 9 People | Not started | |
+| 10 Import | Not started | |
+| 11 Log a visit | Not started | |
+| 12 Updates and undo | Not started | |
+| 13 Medicine check | Not started | |
+| 14 Today dashboard | Not started | |
+| 15 AI by typing | Not started | |
+| 16 AI by voice | Not started | |
+| 17 Backup AI | Not started | |
+| 18 Reminders | Not started | |
+| 19 Phone alerts | Not started | |
+| 20 Daily report | Not started | |
+| 21 Other reports | Not started | |
+| 22 AI help everywhere | Not started | |
+| 23 Settings and legal | Not started | |
+| 24 Full check | Not started | |
+
+## Known problems
+- **The GitHub repository is public for now**, at the owner's request (22/12/2026). This goes against README.md and the push rule in CLAUDE.md. It is acceptable only while the repo holds no keys and no real records, which is always required anyway. Make it private before real records are used, and ask the owner at each push until then.
+
+## To do in a later prompt
+Agreed in prompt 1. Ask before each database change, as usual.
+
+- **Prompt 6:** change the seed visit dates (now 11/01/2027, in the future) to dates relative to today, so they show on Today and do not trip the "time in the future" warning.
+- **Prompt 6:** add a trigger so `people.updated_at` changes on every edit.
+- **Prompt 6:** keep the history of contacts and reminders in `audit_log`, as rule 7 requires. Suggested way:
+  - Contacts: record every change.
+  - Reminders: record when it is created, moved, finished or cancelled, but skip the repeat-count updates so the log is not flooded.
+  - app_users: record role and active changes, but never copy `pin_hash` into the log.
+- **Prompts 8, 10, 11, 12, 23:** add the tables or columns each one needs (wrong-PIN count and lock time, import batch for undo, double-save guard, edit version, settings). Each prompt asks before changing the database.
+- **Prompt 10:** allow the invented example CSV in Git (for example `!tests/fixtures/*.csv`), because `.gitignore` ignores every `*.csv`. Ask about all the form fields listed in `docs/decisions.md`.
+- **Prompt 14:** decide whether open visits get their own section on Today (flow.md) or only a number (design.md).
+- **Prompt 23:** reword the privacy notice. Parents do not sign in. They see their own child's record only through a report the nurse shares.
+
+## Decisions made while building
+- School hours: 8:00 AM to 3:30 PM Nigeria time. End-of-day list defaults to 3:30 PM. See `docs/decisions.md`.
+- `design-reference/` images are for mood only. Leave out their stars, percentages, red and green arrows and photos, as `docs/design.md` says. Phone layout comes first.

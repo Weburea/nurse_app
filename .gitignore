@@ -1,0 +1,25 @@
+node_modules/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+.vercel
+.DS_Store
+
+# Keys
+.env
+.env.*
+!.env.example
+
+# Never commit real records
+/private/
+/imports/
+/exports/
+/backups/
+*.csv
+*.xlsx
+*.dump
+
+# Template screenshots: for looking at, not for publishing
+/design-reference/
