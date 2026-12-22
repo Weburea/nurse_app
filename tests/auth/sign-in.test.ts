@@ -36,6 +36,12 @@ describe("proxy (quick first gate)", () => {
     expect(to.searchParams.get("next")).toBe("/people?class=Grade%202");
   });
 
+  test("answers an API call with no cookie with 401, not a page", async () => {
+    const res = visit("/api/people/10000000-0000-0000-0000-000000000001");
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ error: "Sign in first" });
+  });
+
   test("lets sign-in, invite, reset and the sign-in API through", () => {
     for (const path of ["/sign-in", "/invite/abc", "/reset/abc", "/api/auth/sign-in/email"]) {
       expect(visit(path).headers.get("location")).toBeNull();

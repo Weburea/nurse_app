@@ -155,7 +155,7 @@ describe.skipIf(!hasTestDb)("PIN lock and roles on the server (test branch)", ()
       const nurse = await t.makeUser("nurse", { pin: PIN });
       const res = await getPerson(await t.signIn(nurse.email, nurse.password));
       expect(res.status).toBe(200);
-      expect(await res.json()).toMatchObject({ fullName: "Tobi Sample", allergyStatus: "listed", allergies: ["Milk"] });
+      expect(await res.json()).toMatchObject({ fullName: "Tobi Sample", allergyStatus: "listed", allergies: [{ substance: "Milk" }] });
     });
 
     test("the data layer itself refuses the head, so a page typed by address cannot load it", async () => {

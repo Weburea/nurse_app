@@ -22,6 +22,9 @@ export function proxy(request: NextRequest) {
     return NextResponse.next({ request: { headers: forwarded } });
   }
 
+  // API calls get a plain answer instead of a page.
+  if (pathname.startsWith("/api/")) return Response.json({ error: "Sign in first" }, { status: 401 });
+
   const signIn = new URL("/sign-in", request.url);
   if (pathname !== "/") signIn.searchParams.set("next", pathname + search);
   return NextResponse.redirect(signIn);

@@ -2,7 +2,7 @@
 
 Update this file at the end of every prompt.
 
-**Next prompt:** 9
+**Next prompt:** 10
 **Live address:** https://nurse-app-rust.vercel.app
 
 | Prompt | Status | Notes |
@@ -15,7 +15,7 @@ Update this file at the end of every prompt.
 | 6 Database | Done (Vercel DATABASE_URL step with owner) | Neon project nurse-app in AWS Frankfurt. Branches: production (real, empty) and test (invented people). 2 migrations. 30 tests pass |
 | 7 Sign in | Done, live | Better Auth 1.7, no public sign-up, invite (48 h) and reset (24 h) links, 30-day sessions, sign out of all devices, 5 tries per 5 minutes. 47 tests pass |
 | 8 PIN and roles | Done | 6-digit PIN on first sign-in, home screen guide, lock after 10 minutes (server and phone), 5 wrong PINs signs out that device, nurse-only People and visits. 63 tests pass |
-| 9 People | Not started | |
+| 9 People | Done | List with search and filters, full profile with allergies and conditions first, add and edit with similar-name warning, mark as left. 86 tests pass |
 | 10 Import | Not started | |
 | 11 Log a visit | Not started | |
 | 12 Updates and undo | Not started | |
@@ -82,3 +82,11 @@ Agreed in prompt 1. Ask before each database change, as usual.
 - **Roles:** `lib/auth/roles.ts` holds the table from `docs/flow.md`. People and visits pages are wrapped in `RequirePermission` (server). Data functions check the role themselves (`getPersonProfile` in `lib/db/people.ts`). API routes use `apiUser()` (401 signed out, 423 locked or no PIN, 403 wrong role). The head's menu shows Today, Reports and More.
 - **IDs from the address** are checked with `z.guid()`, not `z.uuid()`, because the invented test IDs are not version-4 UUIDs.
 - A first, short profile page exists at `/people/[id]` and an API at `/api/people/[id]`, both nurse only. Prompt 9 builds the full People area on top of them.
+- **People area:** list (`/people`, search and filters in the address), profile (`/people/[id]`), add (`/people/new`), edit (`/people/[id]/edit`). Data functions in `lib/db/people.ts` check the nurse role themselves.
+- **Blank is not none:** `lib/people/display.ts` decides the words. Allergies use `allergy_status`. Free-text details show "Not recorded" when blank and "None" only when someone wrote None. Immunisations: no list means not recorded, an empty list means none. "Listed" with nothing listed shows "Not recorded".
+- **Medicine consent** is stored per school year (September to August, Lagos time) for the four medicines on the parent form plus the emergency inhaler. Choosing "Not recorded" removes that year's answer.
+- **Similar names:** `lib/people/similar.ts` ignores titles and word order, and allows one slip per four letters. Saving a new name that looks like someone else's asks the nurse to confirm they are a different person.
+- **Leaving:** "Mark as left" hides a person from lists (and later from New visit). Nothing is deleted, and Undo brings them back.
+- The test seed now uses the current school year, so consent tests keep working after August.
+- **Database pool** listens for dropped connections and has a 10-second connect timeout, so a network drop cannot crash the server.
+- **Network note:** tests and local runs reach Neon in Frankfurt over the internet. A slow or dropped connection shows as `ETIMEDOUT`. Run again; it is not a code fault.

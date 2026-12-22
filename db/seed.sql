@@ -9,6 +9,13 @@ language sql stable as $$
   select (((now() at time zone 'Africa/Lagos')::date - days_ago) + t) at time zone 'Africa/Lagos'
 $$;
 
+-- The current school year (September to August) in Lagos, for example 2026/2027.
+create function pg_temp.school_year() returns text language sql stable as $$
+  select case when extract(month from now() at time zone 'Africa/Lagos') >= 9
+    then extract(year from now() at time zone 'Africa/Lagos')::int || '/' || (extract(year from now() at time zone 'Africa/Lagos')::int + 1)
+    else (extract(year from now() at time zone 'Africa/Lagos')::int - 1) || '/' || extract(year from now() at time zone 'Africa/Lagos')::int end
+$$;
+
 -- Every change needs a user, so the test nurse records her own account first.
 select set_config('app.user_id', '00000000-0000-0000-0000-000000000001', true);
 
@@ -44,11 +51,11 @@ insert into contacts (person_id, full_name, relation, phone, email, is_primary) 
 
 -- Names follow the parent form's tick boxes.
 insert into medicine_consents (person_id, medicine, allowed, school_year) values
-  ('10000000-0000-0000-0000-000000000001', 'Paracetamol syrup', true, '2026/2027'),
-  ('10000000-0000-0000-0000-000000000001', 'Paracetamol tablets', false, '2026/2027'),
-  ('10000000-0000-0000-0000-000000000004', 'Cough sweets and throat lozenges', true, '2026/2027'),
-  ('10000000-0000-0000-0000-000000000004', 'Paracetamol syrup', true, '2026/2027'),
-  ('10000000-0000-0000-0000-000000000005', 'Emergency asthma inhaler', true, '2026/2027');
+  ('10000000-0000-0000-0000-000000000001', 'Paracetamol syrup', true, pg_temp.school_year()),
+  ('10000000-0000-0000-0000-000000000001', 'Paracetamol tablets', false, pg_temp.school_year()),
+  ('10000000-0000-0000-0000-000000000004', 'Cough sweets and throat lozenges', true, pg_temp.school_year()),
+  ('10000000-0000-0000-0000-000000000004', 'Paracetamol syrup', true, pg_temp.school_year()),
+  ('10000000-0000-0000-0000-000000000005', 'Emergency asthma inhaler', true, pg_temp.school_year());
 
 insert into visits (id, person_id, occurred_at, complaint, description, cause, place, temperature_c,
                     first_aid, follow_up, parent_informed_at, check_back_choice, status, closed_at,
