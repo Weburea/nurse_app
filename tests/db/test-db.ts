@@ -9,7 +9,8 @@ import { strictSslUrl } from "@/lib/db/url";
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
 const testUrl = process.env.DATABASE_URL_TEST;
-const realUrls = [process.env.DATABASE_URL, process.env.DATABASE_URL_UNPOOLED].filter(
+// The real branch is identified by its direct address. DATABASE_URL may point at the test branch on this computer.
+const realUrls = [process.env.DATABASE_URL_UNPOOLED].filter(
   (u): u is string => Boolean(u),
 );
 const host = (u: string) => new URL(u).hostname.replace("-pooler", "");

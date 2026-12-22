@@ -126,6 +126,11 @@ export const appUsers = pgTable("app_users", {
 	active: boolean().default(true).notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
 }, (table) => [
+	foreignKey({
+			columns: [table.authUserId],
+			foreignColumns: [authUsers.id],
+			name: "app_users_auth_user_fk"
+		}),
 	unique("app_users_auth_user_id_key").on(table.authUserId),
 	check("app_users_role_check", sql`role = ANY (ARRAY['nurse'::text, 'head'::text])`),
 ]);
@@ -229,6 +234,108 @@ export const auditLog = pgTable("audit_log", {
 	changedAt: timestamp("changed_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
 }, (table) => [
 	index("audit_log_row_idx").using("btree", table.tableName.asc().nullsLast().op("text_ops"), table.rowId.asc().nullsLast().op("text_ops"), table.changedAt.desc().nullsFirst().op("text_ops")),
+]);
+
+export const authUsers = pgTable("auth_users", {
+	id: text().primaryKey().notNull(),
+	name: text().notNull(),
+	email: text().notNull(),
+	emailVerified: boolean("email_verified").default(false).notNull(),
+	image: text(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+}, (table) => [
+	unique("auth_users_email_key").on(table.email),
+]);
+
+export const authSessions = pgTable("auth_sessions", {
+	id: text().primaryKey().notNull(),
+	expiresAt: timestamp("expires_at", { withTimezone: true, mode: 'date' }).notNull(),
+	token: text().notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+	ipAddress: text("ip_address"),
+	userAgent: text("user_agent"),
+	userId: text("user_id").notNull(),
+}, (table) => [
+	index("auth_sessions_user_idx").using("btree", table.userId.asc().nullsLast().op("text_ops")),
+	foreignKey({
+			columns: [table.userId],
+			foreignColumns: [authUsers.id],
+			name: "auth_sessions_user_id_fkey"
+		}).onDelete("cascade"),
+	unique("auth_sessions_token_key").on(table.token),
+]);
+
+export const authAccounts = pgTable("auth_accounts", {
+	id: text().primaryKey().notNull(),
+	accountId: text("account_id").notNull(),
+	providerId: text("provider_id").notNull(),
+	userId: text("user_id").notNull(),
+	accessToken: text("access_token"),
+	refreshToken: text("refresh_token"),
+	idToken: text("id_token"),
+	accessTokenExpiresAt: timestamp("access_token_expires_at", { withTimezone: true, mode: 'date' }),
+	refreshTokenExpiresAt: timestamp("refresh_token_expires_at", { withTimezone: true, mode: 'date' }),
+	scope: text(),
+	password: text(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+}, (table) => [
+	index("auth_accounts_user_idx").using("btree", table.userId.asc().nullsLast().op("text_ops")),
+	foreignKey({
+			columns: [table.userId],
+			foreignColumns: [authUsers.id],
+			name: "auth_accounts_user_id_fkey"
+		}).onDelete("cascade"),
+]);
+
+export const authVerifications = pgTable("auth_verifications", {
+	id: text().primaryKey().notNull(),
+	identifier: text().notNull(),
+	value: text().notNull(),
+	expiresAt: timestamp("expires_at", { withTimezone: true, mode: 'date' }).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+}, (table) => [
+	index("auth_verifications_identifier_idx").using("btree", table.identifier.asc().nullsLast().op("text_ops")),
+]);
+
+export const authRateLimits = pgTable("auth_rate_limits", {
+	id: text().primaryKey().notNull(),
+	key: text().notNull(),
+	count: integer().notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	lastRequest: bigint("last_request", { mode: "number" }).notNull(),
+}, (table) => [
+	unique("auth_rate_limits_key_key").on(table.key),
+]);
+
+export const oneTimeLinks = pgTable("one_time_links", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	kind: text().notNull(),
+	tokenHash: text("token_hash").notNull(),
+	role: text(),
+	userId: uuid("user_id"),
+	createdBy: uuid("created_by"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+	expiresAt: timestamp("expires_at", { withTimezone: true, mode: 'date' }).notNull(),
+	usedAt: timestamp("used_at", { withTimezone: true, mode: 'date' }),
+}, (table) => [
+	foreignKey({
+			columns: [table.userId],
+			foreignColumns: [appUsers.id],
+			name: "one_time_links_user_id_fkey"
+		}),
+	foreignKey({
+			columns: [table.createdBy],
+			foreignColumns: [appUsers.id],
+			name: "one_time_links_created_by_fkey"
+		}),
+	unique("one_time_links_token_hash_key").on(table.tokenHash),
+	check("one_time_links_kind_check", sql`kind = ANY (ARRAY['invite'::text, 'reset'::text])`),
+	check("one_time_links_role_check", sql`role = ANY (ARRAY['nurse'::text, 'head'::text])`),
+	check("one_time_links_check", sql`((kind = 'invite'::text) AND (role IS NOT NULL) AND (user_id IS NULL)) OR ((kind = 'reset'::text) AND (user_id IS NOT NULL) AND (role IS NULL))`),
 ]);
 export const dailyLog = pgView("daily_log", {	visitId: uuid("visit_id"),
 	logDate: date("log_date"),

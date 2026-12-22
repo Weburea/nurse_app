@@ -2,7 +2,7 @@
 
 Update this file at the end of every prompt.
 
-**Next prompt:** 7
+**Next prompt:** 8
 **Live address:** https://nurse-app-rust.vercel.app
 
 | Prompt | Status | Notes |
@@ -13,7 +13,7 @@ Update this file at the end of every prompt.
 | 4 Menu and screens | Done | Bottom menu on phones, pill bar on desktop, 5 screens with empty states, installable with icons |
 | 5 Put it online | Done | Vercel, auto-deploys from `main`. APP_URL set. Hidden from search engines (robots.txt, noindex tag and header). Checked on iPhone 14 Pro view |
 | 6 Database | Done (Vercel DATABASE_URL step with owner) | Neon project nurse-app in AWS Frankfurt. Branches: production (real, empty) and test (invented people). 2 migrations. 30 tests pass |
-| 7 Sign in | Not started | |
+| 7 Sign in | Done, waiting for Vercel settings and push | Better Auth 1.7, no public sign-up, invite (48 h) and reset (24 h) links, 30-day sessions, sign out of all devices, 5 tries per 5 minutes. 47 tests pass |
 | 8 PIN and roles | Not started | |
 | 9 People | Not started | |
 | 10 Import | Not started | |
@@ -38,7 +38,6 @@ Update this file at the end of every prompt.
 ## To do in a later prompt
 Agreed in prompt 1. Ask before each database change, as usual.
 
-- **Prompt 7:** Better Auth adds its own tables. Add them as a new migration, and apply to both branches.
 - **Later:** Vercel Preview deployments have no `DATABASE_URL` yet. When a preview needs data, give Preview the **test** branch's pooled address, never the real one.
 - **Prompts 8, 10, 11, 12, 23:** add the tables or columns each one needs (wrong-PIN count and lock time, import batch for undo, double-save guard, edit version, settings). Each prompt asks before changing the database.
 - **Prompt 10:** allow the invented example CSV in Git (for example `!tests/fixtures/*.csv`), because `.gitignore` ignores every `*.csv`. Ask about all the form fields listed in `docs/decisions.md`.
@@ -70,3 +69,10 @@ Agreed in prompt 1. Ask before each database change, as usual.
 - Drizzle stays on the stable 0.45 line. Version 1 was still a release candidate on 22/12/2026.
 - Connections use `sslmode=verify-full` (set in code), because `pg` is changing what `require` means.
 - Database tests run on the test branch inside transactions that are rolled back. They skip when `DATABASE_URL_TEST` is missing.
+- **Sign-in:** Better Auth 1.7 (`lib/auth/config.ts`). Tables `auth_users`, `auth_sessions`, `auth_accounts`, `auth_verifications`, `auth_rate_limits` (migration 0002, agreed 22/12/2026). Passwords at least 10 characters, hashed with scrypt.
+- **No public sign-up.** The first nurse: `npm run create-nurse` (add `-- --test` for the test branch). The nurse invites the head from More. Invite links last 48 hours, reset links 24 hours (agreed 22/12/2026). Both work once and only a hash is stored (`one_time_links`). The developer makes a reset link for the nurse with `npm run reset-link -- name@example.com`.
+- **Sessions** last 30 days and renew once a day of use. "Sign out of all devices" is under More.
+- **Wrong passwords:** 5 tries per 5 minutes per address, counted in the database. The sign-in form must go through `/api/auth/sign-in/email`, because server-side `auth.api` calls skip the limit. The Vercel header `x-vercel-forwarded-for` is read first.
+- **Access:** `proxy.ts` only checks for a cookie (quick gate). The real check is `requireUser()` and `requireRole()` in `lib/auth/session.ts`, used by the (app) layout, the More page and every server action. Every new page, action and API route must call it too.
+- **On this computer, `DATABASE_URL` (line 7) should be the TEST branch, pooled**, so local runs never touch real records. The Vercel `DATABASE_URL` is the production branch, pooled. The real branch is recognised by `DATABASE_URL_UNPOOLED` (line 9).
+- `BETTER_AUTH_SECRET` on this computer was generated into `.env.local`. Vercel has its own, different secret.

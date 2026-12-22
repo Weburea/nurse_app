@@ -5,7 +5,8 @@ import pg from "pg";
 
 process.loadEnvFile(".env.local");
 const test = process.env.DATABASE_URL_TEST;
-const real = [process.env.DATABASE_URL, process.env.DATABASE_URL_UNPOOLED].filter(Boolean);
+// The real branch is identified by its direct address. DATABASE_URL may point at the test branch on this computer.
+const real = [process.env.DATABASE_URL_UNPOOLED].filter(Boolean);
 
 if (!test) {
   console.log("DATABASE_URL_TEST is missing in .env.local");
@@ -25,7 +26,8 @@ await client.connect();
 // TRUNCATE skips row triggers, so emptying the test branch needs no user and writes no history.
 await client.query(`
   truncate audit_log, reminders, medicines_given, visit_updates, visits,
-           medicine_consents, contacts, allergies, people, push_devices, app_users
+           medicine_consents, contacts, allergies, people, push_devices, one_time_links, app_users,
+           auth_sessions, auth_accounts, auth_verifications, auth_rate_limits, auth_users
   restart identity cascade`);
 await client.query(readFileSync("db/seed.sql", "utf8"));
 

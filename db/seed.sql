@@ -12,6 +12,11 @@ $$;
 -- Every change needs a user, so the test nurse records her own account first.
 select set_config('app.user_id', '00000000-0000-0000-0000-000000000001', true);
 
+-- Login accounts with no password: test users cannot sign in. Tests make their own.
+insert into auth_users (id, name, email, email_verified) values
+  ('test-nurse', 'Test Nurse', 'test.nurse@example.com', true),
+  ('test-head', 'Test Head', 'test.head@example.com', true);
+
 insert into app_users (id, auth_user_id, full_name, role) values
   ('00000000-0000-0000-0000-000000000001', 'test-nurse', 'Test Nurse', 'nurse'),
   ('00000000-0000-0000-0000-000000000002', 'test-head', 'Test Head', 'head');

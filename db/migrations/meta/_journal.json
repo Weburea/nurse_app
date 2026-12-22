@@ -15,6 +15,13 @@
       "when": 1797909134901,
       "tag": "0001_history_and_guards",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797910123010,
+      "tag": "0002_sign_in",
+      "breakpoints": true
     }
   ]
 }

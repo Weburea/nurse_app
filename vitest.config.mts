@@ -8,5 +8,7 @@ export default defineConfig({
     environment: "jsdom",
     include: ["tests/**/*.test.{ts,tsx}"],
     setupFiles: ["tests/setup.ts"],
+    // Database tests talk to Neon in Frankfurt, and password hashing is slow on purpose.
+    testTimeout: 30_000,
   },
 });

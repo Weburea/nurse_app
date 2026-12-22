@@ -1,6 +1,9 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { Bell, UserRound } from "lucide-react";
+import { AppLoading } from "@/components/app-loading";
 import { BottomNav, TopNav } from "@/components/app-nav";
+import { SignedInOnly } from "@/components/signed-in-only";
 import { IconLink } from "@/components/ui/icon-button";
 import { Logo } from "@/components/ui/logo";
 
@@ -31,7 +34,10 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         id="main"
         className={`mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[calc(7rem+env(safe-area-inset-bottom))] md:gap-6 md:px-6 md:pt-6 md:pb-10 ${sidePadding}`}
       >
-        {children}
+        {/* Every screen here needs a signed-in user, checked on the server. */}
+        <Suspense fallback={<AppLoading />}>
+          <SignedInOnly>{children}</SignedInOnly>
+        </Suspense>
       </main>
 
       <BottomNav />
