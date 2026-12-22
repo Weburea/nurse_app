@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { Bell, UserRound } from "lucide-react";
 import { AppLoading } from "@/components/app-loading";
-import { BottomNav, TopNav } from "@/components/app-nav";
+import { BottomNavPlaceholder, RoleBottomNav, RoleTopNav, TopNavPlaceholder } from "@/components/role-nav";
 import { SignedInOnly } from "@/components/signed-in-only";
 import { IconLink } from "@/components/ui/icon-button";
 import { Logo } from "@/components/ui/logo";
@@ -23,7 +23,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         <Link href="/today" className="rounded-control">
           <Logo size={36} />
         </Link>
-        <TopNav />
+        <Suspense fallback={<TopNavPlaceholder />}>
+          <RoleTopNav />
+        </Suspense>
         <div className="flex gap-2">
           <IconLink href="/today" label="Check-backs" icon={<Bell />} />
           <IconLink href="/more" label="Your account" icon={<UserRound />} />
@@ -40,7 +42,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         </Suspense>
       </main>
 
-      <BottomNav />
+      <Suspense fallback={<BottomNavPlaceholder />}>
+        <RoleBottomNav />
+      </Suspense>
     </div>
   );
 }

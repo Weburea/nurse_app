@@ -257,6 +257,8 @@ export const authSessions = pgTable("auth_sessions", {
 	ipAddress: text("ip_address"),
 	userAgent: text("user_agent"),
 	userId: text("user_id").notNull(),
+	lastActiveAt: timestamp("last_active_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+	pinFailures: integer("pin_failures").default(0).notNull(),
 }, (table) => [
 	index("auth_sessions_user_idx").using("btree", table.userId.asc().nullsLast().op("text_ops")),
 	foreignKey({
@@ -265,6 +267,7 @@ export const authSessions = pgTable("auth_sessions", {
 			name: "auth_sessions_user_id_fkey"
 		}).onDelete("cascade"),
 	unique("auth_sessions_token_key").on(table.token),
+	check("auth_sessions_pin_failures_check", sql`pin_failures >= 0`),
 ]);
 
 export const authAccounts = pgTable("auth_accounts", {

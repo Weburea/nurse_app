@@ -15,7 +15,12 @@ export function isPublicPath(pathname: string): boolean {
  */
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  if (isPublicPath(pathname) || getSessionCookie(request)) return NextResponse.next();
+  if (isPublicPath(pathname) || getSessionCookie(request)) {
+    // Lets the server send the user back here after unlocking with the PIN.
+    const forwarded = new Headers(request.headers);
+    forwarded.set("x-pathname", pathname + search);
+    return NextResponse.next({ request: { headers: forwarded } });
+  }
 
   const signIn = new URL("/sign-in", request.url);
   if (pathname !== "/") signIn.searchParams.set("next", pathname + search);

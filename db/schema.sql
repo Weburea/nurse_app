@@ -303,7 +303,10 @@ create table auth_sessions (
   updated_at  timestamptz not null default now(),
   ip_address  text,
   user_agent  text,
-  user_id     text not null references auth_users(id) on delete cascade
+  user_id     text not null references auth_users(id) on delete cascade,
+  -- PIN lock (prompt 8), per device: locks after 10 minutes without use, 5 wrong PINs signs out.
+  last_active_at  timestamptz not null default now(),
+  pin_failures    integer not null default 0 check (pin_failures >= 0)
 );
 create index auth_sessions_user_idx on auth_sessions (user_id);
 

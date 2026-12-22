@@ -1,12 +1,9 @@
 "use server";
 
 import { and, eq } from "drizzle-orm";
-import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { z } from "zod";
-import { auth } from "@/lib/auth/auth";
 import { createInvite, createReset } from "@/lib/auth/links";
-import { requireRole, requireUser } from "@/lib/auth/session";
+import { requireRole } from "@/lib/auth/session";
 import { db } from "@/lib/db/client";
 import { appUsers } from "@/lib/db/schema";
 import { writeAs } from "@/lib/db/write";
@@ -19,18 +16,6 @@ function linkUrl(path: string): string {
   return new URL(path, base).toString();
 }
 
-export async function signOutHere(): Promise<void> {
-  await auth.api.signOut({ headers: await headers() });
-  redirect("/sign-in?notice=signed-out");
-}
-
-/** For a lost phone: ends every session of this user, including this one. */
-export async function signOutEverywhere(): Promise<void> {
-  await requireUser();
-  await auth.api.revokeSessions({ headers: await headers() });
-  redirect("/sign-in?notice=signed-out-all");
-}
-
 export async function makeInviteLink(): Promise<MadeLink> {
   const nurse = await requireRole("nurse");
   const link = await writeAs(nurse.id, (tx) => createInvite(tx, "head", nurse.id));
@@ -39,7 +24,7 @@ export async function makeInviteLink(): Promise<MadeLink> {
 
 export async function makeResetLink(userId: string): Promise<MadeLink> {
   const nurse = await requireRole("nurse");
-  const id = z.uuid().safeParse(userId);
+  const id = z.guid().safeParse(userId);
   if (!id.success || id.data === nurse.id) return { ok: false, message: "Choose another user." };
 
   const [target] = await db

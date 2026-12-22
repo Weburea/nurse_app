@@ -2,7 +2,7 @@
 
 Update this file at the end of every prompt.
 
-**Next prompt:** 8
+**Next prompt:** 9
 **Live address:** https://nurse-app-rust.vercel.app
 
 | Prompt | Status | Notes |
@@ -13,8 +13,8 @@ Update this file at the end of every prompt.
 | 4 Menu and screens | Done | Bottom menu on phones, pill bar on desktop, 5 screens with empty states, installable with icons |
 | 5 Put it online | Done | Vercel, auto-deploys from `main`. APP_URL set. Hidden from search engines (robots.txt, noindex tag and header). Checked on iPhone 14 Pro view |
 | 6 Database | Done (Vercel DATABASE_URL step with owner) | Neon project nurse-app in AWS Frankfurt. Branches: production (real, empty) and test (invented people). 2 migrations. 30 tests pass |
-| 7 Sign in | Done, waiting for Vercel settings and push | Better Auth 1.7, no public sign-up, invite (48 h) and reset (24 h) links, 30-day sessions, sign out of all devices, 5 tries per 5 minutes. 47 tests pass |
-| 8 PIN and roles | Not started | |
+| 7 Sign in | Done, live | Better Auth 1.7, no public sign-up, invite (48 h) and reset (24 h) links, 30-day sessions, sign out of all devices, 5 tries per 5 minutes. 47 tests pass |
+| 8 PIN and roles | Done | 6-digit PIN on first sign-in, home screen guide, lock after 10 minutes (server and phone), 5 wrong PINs signs out that device, nurse-only People and visits. 63 tests pass |
 | 9 People | Not started | |
 | 10 Import | Not started | |
 | 11 Log a visit | Not started | |
@@ -76,3 +76,9 @@ Agreed in prompt 1. Ask before each database change, as usual.
 - **Access:** `proxy.ts` only checks for a cookie (quick gate). The real check is `requireUser()` and `requireRole()` in `lib/auth/session.ts`, used by the (app) layout, the More page and every server action. Every new page, action and API route must call it too.
 - **On this computer, `DATABASE_URL` (line 7) should be the TEST branch, pooled**, so local runs never touch real records. The Vercel `DATABASE_URL` is the production branch, pooled. The real branch is recognised by `DATABASE_URL_UNPOOLED` (line 9).
 - `BETTER_AUTH_SECRET` on this computer was generated into `.env.local`. Vercel has its own, different secret.
+- **PIN lock:** `auth_sessions.last_active_at` and `pin_failures` (migration 0003, agreed 22/12/2026). The server (`checkAccess` in `lib/auth/access.ts`) decides signed-out, needs-pin, locked or ok for every page, action and API route. Use counts as activity, recorded at most every 30 seconds. After 10 minutes without use the device is locked. 5 wrong PINs sign out that device only (agreed 22/12/2026).
+- **The PIN** is mixed with `BETTER_AUTH_SECRET` before scrypt hashing, so a copy of the database alone cannot be used to guess it. Easy PINs (111111, 123456, 654321) are refused. Changing `BETTER_AUTH_SECRET` makes every PIN invalid, so everyone would set a new one.
+- **Keeping typed text:** the lock screen (`components/app-lock.tsx`) covers the page with a full-screen dialog instead of leaving it, so unsaved typing is still there after unlocking. A refresh while locked goes to `/unlock`, then back to the same page.
+- **Roles:** `lib/auth/roles.ts` holds the table from `docs/flow.md`. People and visits pages are wrapped in `RequirePermission` (server). Data functions check the role themselves (`getPersonProfile` in `lib/db/people.ts`). API routes use `apiUser()` (401 signed out, 423 locked or no PIN, 403 wrong role). The head's menu shows Today, Reports and More.
+- **IDs from the address** are checked with `z.guid()`, not `z.uuid()`, because the invented test IDs are not version-4 UUIDs.
+- A first, short profile page exists at `/people/[id]` and an API at `/api/people/[id]`, both nurse only. Prompt 9 builds the full People area on top of them.

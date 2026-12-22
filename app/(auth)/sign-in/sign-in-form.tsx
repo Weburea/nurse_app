@@ -13,6 +13,7 @@ const NOTICES: Record<string, string> = {
   reset: "Your password has been changed. Sign in with the new one.",
   "signed-out": "You have been signed out.",
   "signed-out-all": "You have been signed out on every device.",
+  "pin-limit": "Too many wrong PINs. For safety, sign in with your password. You can then use your PIN again.",
 };
 
 export function SignInForm() {

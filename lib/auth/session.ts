@@ -1,48 +1,32 @@
 import "server-only";
-import { and, eq } from "drizzle-orm";
+import { cache } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { db } from "@/lib/db/client";
-import { appUsers, authUsers } from "@/lib/db/schema";
-import { auth } from "./auth";
+import { checkAccess, type Access, type CurrentUser, type Role } from "./access";
 
-export type Role = "nurse" | "head";
+export type { CurrentUser, Role } from "./access";
 
-export type CurrentUser = {
-  /** app_users.id, used for writeAs() and history. */
-  id: string;
-  name: string;
-  email: string;
-  role: Role;
-};
+/** One check per request, however many components ask. */
+export const getAccess = cache(async (): Promise<Access> => checkAccess(await headers()));
+
+/** The page being opened, set by proxy.ts, so unlocking returns to it. */
+async function currentPath(): Promise<string> {
+  return (await headers()).get("x-pathname") ?? "/today";
+}
 
 /**
- * The real check: reads the session from the database on every request.
- * The proxy only looks for a cookie, which anyone could fake.
+ * For pages and server actions: signed in, PIN set and unlocked, or sent to the
+ * right screen. Checked on the server, so refreshing or a direct call cannot skip it.
  */
-export async function getCurrentUser(): Promise<CurrentUser | null> {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) return null;
-
-  const [row] = await db
-    .select({ id: appUsers.id, name: appUsers.fullName, email: authUsers.email, role: appUsers.role })
-    .from(appUsers)
-    .innerJoin(authUsers, eq(authUsers.id, appUsers.authUserId))
-    .where(and(eq(appUsers.authUserId, session.user.id), eq(appUsers.active, true)))
-    .limit(1);
-
-  if (!row || (row.role !== "nurse" && row.role !== "head")) return null;
-  return { ...row, role: row.role };
-}
-
-/** For pages: sends anyone not signed in to the sign-in page. */
 export async function requireUser(): Promise<CurrentUser> {
-  const user = await getCurrentUser();
-  if (!user) redirect("/sign-in");
-  return user;
+  const access = await getAccess();
+  if (access.status === "signed-out") redirect("/sign-in");
+  if (access.status === "needs-pin") redirect("/setup-pin");
+  if (access.status === "locked") redirect(`/unlock?next=${encodeURIComponent(await currentPath())}`);
+  return access.user;
 }
 
-/** For server actions and API routes: stops the request if the role is wrong. */
+/** Like requireUser, and also stops the request if the role is wrong. */
 export async function requireRole(role: Role): Promise<CurrentUser> {
   const user = await requireUser();
   if (user.role !== role) throw new Error("Not allowed");

@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { LogOut, MonitorSmartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
-import { signOutEverywhere, signOutHere } from "./actions";
+import { signOutEverywhere, signOutHere } from "@/lib/auth/sign-out-actions";
 
 export function SignOutButtons() {
   const [confirmOpen, setConfirmOpen] = useState(false);

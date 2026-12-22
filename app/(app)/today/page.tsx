@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
-import { BellRing, ClipboardList, Plus } from "lucide-react";
+import { Suspense } from "react";
+import { BellRing, ChartColumn, ClipboardList, Plus } from "lucide-react";
+import { AppLoading } from "@/components/app-loading";
 import { PageHeader } from "@/components/page-header";
 import { LinkButton } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { can } from "@/lib/auth/roles";
+import { requireUser } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Today" };
 
@@ -11,7 +15,37 @@ export default function TodayPage() {
   return (
     <>
       <PageHeader title="Today" />
+      <Suspense fallback={<AppLoading />}>
+        <TodayForRole />
+      </Suspense>
+    </>
+  );
+}
 
+/** The nurse sees the log and check-backs. The head sees summary numbers only (docs/flow.md). */
+async function TodayForRole() {
+  const user = await requireUser();
+
+  if (!can(user.role, "logAndEditVisits")) {
+    return (
+      <Card>
+        <CardHeader title="Today's summary" icon={<ChartColumn />} />
+        <EmptyState
+          icon={<ChartColumn />}
+          title="No numbers yet"
+          text="Once the nurse logs visits, today's totals appear here. Names and health details are not shown."
+          action={
+            <LinkButton href="/reports" variant="secondary">
+              Go to Reports
+            </LinkButton>
+          }
+        />
+      </Card>
+    );
+  }
+
+  return (
+    <>
       <Card>
         <CardHeader title="Check-backs" icon={<BellRing />} />
         <EmptyState
