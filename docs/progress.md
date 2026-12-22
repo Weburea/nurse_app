@@ -2,13 +2,13 @@
 
 Update this file at the end of every prompt.
 
-**Next prompt:** 2
+**Next prompt:** 3
 **Live address:** not yet
 
 | Prompt | Status | Notes |
 |---|---|---|
 | 1 Understand and check | Done | Git connected to GitHub on `main`. Node 24 LTS and Git 2.47 installed |
-| 2 Create the app | Not started | |
+| 2 Create the app | Done | Next.js 16.5, Tailwind 4, ESLint, Vitest. Plain page says "School Nurse App" |
 | 3 Colours and parts | Not started | |
 | 4 Menu and screens | Not started | |
 | 5 Put it online | Not started | |
@@ -50,5 +50,9 @@ Agreed in prompt 1. Ask before each database change, as usual.
 - **Prompt 23:** reword the privacy notice. Parents do not sign in. They see their own child's record only through a report the nurse shares.
 
 ## Decisions made while building
+- Commands: `npm run dev` (start), `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`.
+- `next.config.ts` allows this computer's own Wi-Fi addresses, so a phone on the same Wi-Fi can open the dev server. Next.js 16 blocks other devices otherwise.
+- `AGENTS.md` comes from Next.js and is re-added by `next dev`. It says to read the guide in `node_modules/next/dist/docs/` before writing Next.js code, because version 16 differs from older versions. `CLAUDE.md` stays the main rules file.
+- Tests live in `tests/` and use Vitest. Vitest cannot test async Server Components, so those will need browser tests later.
 - School hours: 8:00 AM to 3:30 PM Nigeria time. End-of-day list defaults to 3:30 PM. See `docs/decisions.md`.
 - `design-reference/` images are for mood only. Leave out their stars, percentages, red and green arrows and photos, as `docs/design.md` says. Phone layout comes first.

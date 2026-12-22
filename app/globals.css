@@ -1,0 +1,6 @@
+@import "tailwindcss";
+
+/* Colours, font and spacing are set in prompt 3 from docs/design.md. */
+body {
+  font-family: Arial, Helvetica, sans-serif;
+}
