@@ -1,0 +1,242 @@
+-- From db/schema.sql (the source of truth), without begin/commit:
+-- the migrator runs each migration inside its own transaction.
+
+-- School Nurse App: database tables (Postgres / Neon)
+-- Better Auth creates its own login tables. app_users links to them.
+--
+-- Before each write, inside the same transaction, the server runs:
+--   select set_config('app.user_id', '<app_users.id>', true);
+-- so the audit log knows who made the change.
+
+
+create table app_users (
+  id            uuid primary key default gen_random_uuid(),
+  auth_user_id  text not null unique,
+  full_name     text not null,
+  role          text not null check (role in ('nurse', 'head')),
+  pin_hash      text,
+  active        boolean not null default true,
+  created_at    timestamptz not null default now()
+);
+
+create table people (
+  id              uuid primary key default gen_random_uuid(),
+  kind            text not null check (kind in ('pupil', 'staff')),
+  full_name       text not null,
+  sex             text check (sex in ('F', 'M')),
+  date_of_birth   date,
+  class_name      text,
+  blood_group     text check (blood_group in ('A+','A-','B+','B-','AB+','AB-','O+','O-')),
+  genotype        text,
+  conditions      text,
+  surgeries       text,
+  dietary_needs   text,
+  vaccines        text[],
+  -- "not_recorded" and "none" mean different things. Never merge them.
+  allergy_status  text not null default 'not_recorded'
+                  check (allergy_status in ('not_recorded', 'none', 'listed')),
+  active          boolean not null default true,
+  created_at      timestamptz not null default now(),
+  updated_at      timestamptz not null default now()
+);
+create index people_name_idx on people (lower(full_name));
+
+create table allergies (
+  id         uuid primary key default gen_random_uuid(),
+  person_id  uuid not null references people(id) on delete cascade,
+  substance  text not null,
+  reaction   text
+);
+create index allergies_person_idx on allergies (person_id);
+
+create table contacts (
+  id          uuid primary key default gen_random_uuid(),
+  person_id   uuid not null references people(id) on delete cascade,
+  full_name   text not null,
+  relation    text,
+  phone       text,
+  email       text,
+  is_primary  boolean not null default false,
+  check (phone is not null or email is not null)
+);
+create index contacts_person_idx on contacts (person_id);
+
+-- Which medicines a parent has agreed to. No row means "not recorded".
+create table medicine_consents (
+  id           uuid primary key default gen_random_uuid(),
+  person_id    uuid not null references people(id) on delete cascade,
+  medicine     text not null,
+  allowed      boolean not null,
+  school_year  text not null,
+  recorded_at  timestamptz not null default now()
+);
+create unique index medicine_consents_once
+  on medicine_consents (person_id, lower(medicine), school_year);
+
+create table visits (
+  id                  uuid primary key default gen_random_uuid(),
+  person_id           uuid not null references people(id),
+  occurred_at         timestamptz not null default now(),
+  complaint           text not null,
+  description         text,
+  cause               text,
+  place               text,
+  temperature_c       numeric(3,1) check (temperature_c between 30 and 45),
+  first_aid           text,
+  follow_up           text,
+  parent_informed_at  timestamptz,
+  check_back_choice   text not null default 'not_chosen'
+                      check (check_back_choice in ('not_chosen', 'set', 'not_needed')),
+  status              text not null default 'open' check (status in ('open', 'closed')),
+  closed_at           timestamptz,
+  entered_by          uuid not null references app_users(id),
+  entry_method        text not null default 'typed' check (entry_method in ('typed', 'voice')),
+  removed_at          timestamptz,
+  created_at          timestamptz not null default now(),
+  check ((status = 'closed') = (closed_at is not null))
+);
+create index visits_time_idx on visits (occurred_at);
+create index visits_person_idx on visits (person_id, occurred_at desc);
+
+create table visit_updates (
+  id           uuid primary key default gen_random_uuid(),
+  visit_id     uuid not null references visits(id),
+  happened_at  timestamptz not null default now(),
+  note         text not null,
+  entered_by   uuid not null references app_users(id),
+  removed_at   timestamptz
+);
+create index visit_updates_visit_idx on visit_updates (visit_id, happened_at);
+
+create table medicines_given (
+  id               uuid primary key default gen_random_uuid(),
+  visit_id         uuid not null references visits(id),
+  medicine         text not null,
+  dose             text not null,            -- exactly as the nurse stated it
+  given_at         timestamptz not null default now(),
+  given_by         uuid not null references app_users(id),
+  override_reason  text,                     -- filled when consent was missing or refused
+  removed_at       timestamptz
+);
+create index medicines_given_visit_idx on medicines_given (visit_id);
+
+create table reminders (
+  id                 uuid primary key default gen_random_uuid(),
+  visit_id           uuid references visits(id),
+  title              text not null,
+  due_at             timestamptz not null,
+  status             text not null default 'pending'
+                     check (status in ('pending', 'done', 'cancelled')),
+  version            integer not null default 1,   -- raised when moved; old calls are ignored
+  times_sent         integer not null default 0,
+  queue_message_id   text,
+  created_by         uuid not null references app_users(id),
+  finished_at        timestamptz,
+  created_at         timestamptz not null default now()
+);
+create index reminders_due_idx on reminders (due_at) where status = 'pending';
+
+create table push_devices (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null references app_users(id) on delete cascade,
+  endpoint    text not null unique,
+  p256dh      text not null,
+  auth        text not null,
+  created_at  timestamptz not null default now()
+);
+
+create table audit_log (
+  id          bigint generated always as identity primary key,
+  table_name  text not null,
+  row_id      uuid not null,
+  action      text not null,
+  old_row     jsonb,
+  new_row     jsonb,
+  changed_by  uuid,
+  changed_at  timestamptz not null default now()
+);
+create index audit_log_row_idx on audit_log (table_name, row_id, changed_at desc);
+
+-- Keep the earlier version of every changed record.
+create function record_change() returns trigger language plpgsql as $$
+begin
+  insert into audit_log (table_name, row_id, action, old_row, new_row, changed_by)
+  values (
+    tg_table_name,
+    case when tg_op = 'DELETE' then old.id else new.id end,
+    tg_op,
+    case when tg_op = 'INSERT' then null else to_jsonb(old) end,
+    case when tg_op = 'DELETE' then null else to_jsonb(new) end,
+    nullif(current_setting('app.user_id', true), '')::uuid
+  );
+  return null;
+end $$;
+
+create trigger people_audit after insert or update or delete on people
+  for each row execute function record_change();
+create trigger allergies_audit after insert or update or delete on allergies
+  for each row execute function record_change();
+create trigger consents_audit after insert or update or delete on medicine_consents
+  for each row execute function record_change();
+create trigger visits_audit after insert or update or delete on visits
+  for each row execute function record_change();
+create trigger updates_audit after insert or update or delete on visit_updates
+  for each row execute function record_change();
+create trigger medicines_audit after insert or update or delete on medicines_given
+  for each row execute function record_change();
+
+-- Closing or removing a visit cancels its waiting reminders.
+create function cancel_visit_reminders() returns trigger language plpgsql as $$
+begin
+  if new.status = 'closed' or new.removed_at is not null then
+    update reminders set status = 'cancelled', finished_at = now()
+    where visit_id = new.id and status = 'pending';
+  end if;
+  return null;
+end $$;
+create trigger visits_cancel_reminders after update on visits
+  for each row execute function cancel_visit_reminders();
+
+-- Facts shown before a medicine is recorded. The nurse makes the decision.
+create function medicine_check(p_person uuid, p_medicine text, p_school_year text)
+returns table (allergy_status text, allergies text[], consent text, last_given_at timestamptz)
+language sql stable as $$
+  select
+    p.allergy_status,
+    (select array_agg(a.substance order by a.substance) from allergies a where a.person_id = p.id),
+    coalesce(
+      (select case when c.allowed then 'allowed' else 'refused' end
+       from medicine_consents c
+       where c.person_id = p.id
+         and lower(c.medicine) = lower(p_medicine)
+         and c.school_year = p_school_year),
+      'not_recorded'),
+    -- Any form counts: tablets and syrup share a first word, e.g. "Paracetamol".
+    (select max(m.given_at)
+     from medicines_given m join visits v on v.id = m.visit_id
+     where v.person_id = p.id
+       and v.removed_at is null and m.removed_at is null
+       and split_part(lower(m.medicine), ' ', 1) = split_part(lower(p_medicine), ' ', 1))
+  from people p where p.id = p_person
+$$;
+
+-- The daily log, in the same order as the paper book.
+create view daily_log as
+select
+  v.id as visit_id,
+  (v.occurred_at at time zone 'Africa/Lagos')::date as log_date,
+  to_char(v.occurred_at at time zone 'Africa/Lagos', 'FMHH12:MI AM') as log_time,
+  p.full_name, p.kind, p.class_name, p.sex,
+  v.complaint, v.description, v.cause, v.place, v.first_aid,
+  (select string_agg(m.medicine || ', ' || m.dose, '; ' order by m.given_at)
+   from medicines_given m where m.visit_id = v.id and m.removed_at is null) as medicines,
+  v.follow_up,
+  (select string_agg(to_char(u.happened_at at time zone 'Africa/Lagos', 'FMHH12:MI AM') || ' ' || u.note,
+                     '; ' order by u.happened_at)
+   from visit_updates u where u.visit_id = v.id and u.removed_at is null) as updates,
+  v.parent_informed_at, v.status, s.full_name as entered_by, v.occurred_at
+from visits v
+join people p on p.id = v.person_id
+join app_users s on s.id = v.entered_by
+where v.removed_at is null;
+
