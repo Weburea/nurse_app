@@ -23,12 +23,18 @@ url.searchParams.set("sslmode", "verify-full");
 const client = new pg.Client({ connectionString: url.toString() });
 await client.connect();
 
-// TRUNCATE skips row triggers, so emptying the test branch needs no user and writes no history.
+// Replaces the invented people and their records. Sign-in accounts made with
+// `npm run create-nurse -- --test` or by invite are kept, so you can still sign in locally.
+// TRUNCATE skips row triggers, so emptying needs no user and writes no history.
 await client.query(`
   truncate audit_log, reminders, medicines_given, visit_updates, visits,
-           medicine_consents, contacts, allergies, people, push_devices, one_time_links, app_users,
-           auth_sessions, auth_accounts, auth_verifications, auth_rate_limits, auth_users
+           medicine_consents, contacts, allergies, people, push_devices, one_time_links, auth_rate_limits
   restart identity cascade`);
+await client.query("begin");
+await client.query("select set_config('app.user_id', '00000000-0000-0000-0000-000000000001', true)");
+await client.query(`delete from app_users where id in ('00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000002')`);
+await client.query(`delete from auth_users where id in ('test-nurse', 'test-head')`);
+await client.query("commit");
 await client.query(readFileSync("db/seed.sql", "utf8"));
 
 const { rows } = await client.query(`
