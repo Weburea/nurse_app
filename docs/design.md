@@ -10,7 +10,8 @@ The mood comes from the screenshots in `design-reference/`: calm grey page, whit
 | Navy | `#081E3B` | Selected menu item, icon circles, headings |
 | Text | `#0F1B2D` | Main text |
 | Muted text | `#4B5768` | Labels and secondary text |
-| Border | `#E3E8EF` | Hairlines and inputs |
+| Border | `#E3E8EF` | Hairlines between items |
+| Input border | `#7D8899` | Outlines of inputs, chips and secondary buttons. The hairline colour is too faint (1.2:1) for a control, which needs 3:1 |
 | Orange | `#F75B12` | Charts, icons, highlights, large shapes |
 | Orange button | `#C2410C` | Main buttons with white text, orange text |
 
@@ -38,6 +39,8 @@ Always pair a status colour with a word. Orange is the brand colour, so never us
 - Files go in `public/brand/`: `logo.svg` (or PNG) and `icon.png` at 1024 x 1024
 - Until they arrive, show the app name in navy text. Do not invent a school logo
 - Keep the logo in one component, so replacing it changes every place
+- The logo is in `public/brand/logo.svg`: an orange ring with a navy cross and an orange figure. Its navy parts disappear on a navy background, so always place it on white or the page grey
+- Parts and tokens live in `components/ui/` and `app/globals.css`. See them all at `/design` while running the app on your computer
 
 ## Phone layout (design this first)
 - Top: page title, reminders bell with a count, profile

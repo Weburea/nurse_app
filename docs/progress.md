@@ -2,14 +2,14 @@
 
 Update this file at the end of every prompt.
 
-**Next prompt:** 3
+**Next prompt:** 4
 **Live address:** not yet
 
 | Prompt | Status | Notes |
 |---|---|---|
 | 1 Understand and check | Done | Git connected to GitHub on `main`. Node 24 LTS and Git 2.47 installed |
 | 2 Create the app | Done | Next.js 16.5, Tailwind 4, ESLint, Vitest. Plain page says "School Nurse App" |
-| 3 Colours and parts | Not started | |
+| 3 Colours and parts | Built, waiting for your feedback | 16 parts in `components/ui/`, shown at /design (hidden on the live app). Logo saved |
 | 4 Menu and screens | Not started | |
 | 5 Put it online | Not started | |
 | 6 Database | Not started | |
@@ -56,3 +56,8 @@ Agreed in prompt 1. Ask before each database change, as usual.
 - Tests live in `tests/` and use Vitest. Vitest cannot test async Server Components, so those will need browser tests later.
 - School hours: 8:00 AM to 3:30 PM Nigeria time. End-of-day list defaults to 3:30 PM. See `docs/decisions.md`.
 - `design-reference/` images are for mood only. Leave out their stars, percentages, red and green arrows and photos, as `docs/design.md` says. Phone layout comes first.
+- Tailwind's default colours, text sizes, corners and shadows are switched off in `app/globals.css`, so only the `docs/design.md` values can be used.
+- Added an input border colour `#7D8899`, because the hairline `#E3E8EF` fails contrast on input outlines.
+- The logo loses its navy cross on a navy background. The home screen icon (prompt 4) should put it on white.
+- Number cards show the label under the number, so it fits on a 360px phone.
+- Bottom sheet and dialog use the browser's own `<dialog>`, which handles focus, the Escape key and the dimmed page.
