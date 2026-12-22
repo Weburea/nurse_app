@@ -1,6 +1,10 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import Link from "next/link";
 import { LoaderCircle } from "lucide-react";
 import { cn } from "@/lib/cn";
+
+const base =
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-control px-5 text-body font-semibold transition-colors";
 
 export type ButtonVariant = "primary" | "secondary" | "quiet" | "danger";
 
@@ -35,7 +39,7 @@ export function Button({
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
-        "inline-flex min-h-12 items-center justify-center gap-2 rounded-control px-5 text-body font-semibold transition-colors",
+        base,
         "disabled:cursor-not-allowed disabled:opacity-50",
         variants[variant],
         fullWidth && "w-full",
@@ -50,5 +54,29 @@ export function Button({
       )}
       {children}
     </button>
+  );
+}
+
+/** Looks like a button but goes to another screen. */
+export function LinkButton({
+  href,
+  variant = "primary",
+  icon,
+  fullWidth = false,
+  className,
+  children,
+}: {
+  href: string;
+  variant?: ButtonVariant;
+  icon?: ReactNode;
+  fullWidth?: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <Link href={href} className={cn(base, variants[variant], fullWidth && "w-full", className)}>
+      {icon}
+      {children}
+    </Link>
   );
 }

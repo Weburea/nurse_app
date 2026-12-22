@@ -1,5 +1,20 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import Link from "next/link";
 import { cn } from "@/lib/cn";
+
+const base = "relative inline-flex size-11 shrink-0 items-center justify-center rounded-full transition-colors";
+const plainTone = "bg-card text-navy border border-line hover:bg-strip-hover";
+
+/** Round icon that goes to another screen, such as the reminders bell. */
+export function IconLink({ href, label, icon }: { href: string; label: string; icon: ReactNode }) {
+  return (
+    <Link href={href} aria-label={label} className={cn(base, plainTone)}>
+      <span aria-hidden className="[&>svg]:size-5">
+        {icon}
+      </span>
+    </Link>
+  );
+}
 
 type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & {
   /** Read aloud by screen readers. Required because the button has no visible words. */
@@ -25,9 +40,9 @@ export function IconButton({
       type={type}
       aria-label={showCount ? `${label}, ${count}` : label}
       className={cn(
-        "relative inline-flex size-11 shrink-0 items-center justify-center rounded-full transition-colors",
+        base,
         "disabled:cursor-not-allowed disabled:opacity-50",
-        tone === "plain" && "bg-card text-navy border border-line hover:bg-strip-hover",
+        tone === "plain" && plainTone,
         tone === "navy" && "bg-navy text-white hover:bg-navy-hover",
         className,
       )}

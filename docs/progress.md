@@ -2,15 +2,15 @@
 
 Update this file at the end of every prompt.
 
-**Next prompt:** 4
+**Next prompt:** 5
 **Live address:** not yet
 
 | Prompt | Status | Notes |
 |---|---|---|
 | 1 Understand and check | Done | Git connected to GitHub on `main`. Node 24 LTS and Git 2.47 installed |
 | 2 Create the app | Done | Next.js 16.5, Tailwind 4, ESLint, Vitest. Plain page says "School Nurse App" |
-| 3 Colours and parts | Built, waiting for your feedback | 16 parts in `components/ui/`, shown at /design (hidden on the live app). Logo saved |
-| 4 Menu and screens | Not started | |
+| 3 Colours and parts | Done | 16 parts in `components/ui/`, shown at /design (hidden on the live app). Logo saved. Approved on iPhone 13 Pro view |
+| 4 Menu and screens | Done | Bottom menu on phones, pill bar on desktop, 5 screens with empty states, installable with icons |
 | 5 Put it online | Not started | |
 | 6 Database | Not started | |
 | 7 Sign in | Not started | |
@@ -61,3 +61,8 @@ Agreed in prompt 1. Ask before each database change, as usual.
 - The logo loses its navy cross on a navy background. The home screen icon (prompt 4) should put it on white.
 - Number cards show the label under the number, so it fits on a 360px phone.
 - Bottom sheet and dialog use the browser's own `<dialog>`, which handles focus, the Escape key and the dimmed page.
+- No service worker yet. Next.js 16 docs confirm installing works without one. It arrives in prompt 19 for notifications only, and must never store health records.
+- Icons are made from `public/brand/logo.svg` on white: `public/icons/` (192, 512, maskable 512), `app/apple-icon.png` (180), `app/icon.svg` (browser tab), `public/brand/icon.png` (1024). The starter Next.js favicon was removed. To remake them after a logo change, ask Claude Code to render them again.
+- "/" sends you to /today. Login will be added in front of it in prompt 7.
+- Screens live in `app/(app)/`. The bell and profile sit in each screen's header on phones, and in the top bar on desktop.
+- The black "N" circle in the corner is the Next.js tool on your computer only. It does not appear on the live app.

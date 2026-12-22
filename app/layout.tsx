@@ -1,6 +1,7 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { ToastProvider } from "@/components/ui/toast";
+import { APP_NAME } from "@/components/ui/logo";
 import "./globals.css";
 
 const inter = Inter({
@@ -9,8 +10,16 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "School Nurse App",
+  title: { default: APP_NAME, template: `%s | ${APP_NAME}` },
   description: "Log visits, check back on people and print reports.",
+  applicationName: APP_NAME,
+  appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },
+};
+
+export const viewport: Viewport = {
+  // Lets the app reach the screen edges; the frame then pads around the notch and home bar.
+  viewportFit: "cover",
+  themeColor: "#F4F7FA",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
