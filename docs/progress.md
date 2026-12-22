@@ -2,8 +2,8 @@
 
 Update this file at the end of every prompt.
 
-**Next prompt:** 5
-**Live address:** not yet
+**Next prompt:** 6
+**Live address:** https://nurse-app-rust.vercel.app
 
 | Prompt | Status | Notes |
 |---|---|---|
@@ -11,7 +11,7 @@ Update this file at the end of every prompt.
 | 2 Create the app | Done | Next.js 16.5, Tailwind 4, ESLint, Vitest. Plain page says "School Nurse App" |
 | 3 Colours and parts | Done | 16 parts in `components/ui/`, shown at /design (hidden on the live app). Logo saved. Approved on iPhone 13 Pro view |
 | 4 Menu and screens | Done | Bottom menu on phones, pill bar on desktop, 5 screens with empty states, installable with icons |
-| 5 Put it online | Not started | |
+| 5 Put it online | Done | Vercel, auto-deploys from `main`. APP_URL set. Hidden from search engines (robots.txt, noindex tag and header). Checked on iPhone 14 Pro view |
 | 6 Database | Not started | |
 | 7 Sign in | Not started | |
 | 8 PIN and roles | Not started | |
