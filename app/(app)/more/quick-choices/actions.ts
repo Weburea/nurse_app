@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireRole } from "@/lib/auth/session";
-import { addChoice, CHOICE_LISTS, moveChoice, renameChoice, setChoiceActive, type ChoiceResult } from "@/lib/db/quick-choices";
+import { addChoice, CHOICE_LISTS, renameChoice, reorderChoices, setChoiceActive, type ChoiceResult } from "@/lib/db/quick-choices";
 
 const label = z.string().trim().min(1, "Type a name").max(80, "Use 80 characters or fewer");
 
@@ -38,10 +38,11 @@ export async function setChoiceActiveAction(id: string, active: boolean): Promis
   return done(await setChoiceActive(nurse, i.data, active));
 }
 
-export async function moveChoiceAction(id: string, direction: string): Promise<ChoiceResult> {
+/** Saves the new order after a drag. */
+export async function reorderChoicesAction(list: string, orderedIds: unknown): Promise<ChoiceResult> {
   const nurse = await requireRole("nurse");
-  const i = z.guid().safeParse(id);
-  const d = z.enum(["up", "down"]).safeParse(direction);
-  if (!i.success || !d.success) return { ok: false, message: "That item was not found." };
-  return done(await moveChoice(nurse, i.data, d.data));
+  const l = z.enum(CHOICE_LISTS).safeParse(list);
+  const ids = z.array(z.guid()).min(1).max(200).safeParse(orderedIds);
+  if (!l.success || !ids.success) return { ok: false, message: "That order could not be saved." };
+  return done(await reorderChoices(nurse, l.data, ids.data));
 }

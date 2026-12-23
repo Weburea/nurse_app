@@ -101,28 +101,30 @@ export async function setChoiceActive(viewer: CurrentUser, id: string, active: b
   return { ok: true };
 }
 
-/** Swaps an item with its neighbour, so the most used can sit first. */
-export async function moveChoice(viewer: CurrentUser, id: string, direction: "up" | "down", database: Database = db): Promise<ChoiceResult> {
+/**
+ * Saves the order after a drag. The ids must be exactly that list's items.
+ * Only items whose place changed are updated, so the history stays short.
+ */
+export async function reorderChoices(
+  viewer: CurrentUser,
+  list: ChoiceList,
+  orderedIds: string[],
+  database: Database = db,
+): Promise<ChoiceResult> {
   mustBeNurse(viewer);
   return writeAs(
     viewer.id,
     async (tx) => {
-      const [item] = await tx.select().from(quickChoices).where(eq(quickChoices.id, id));
-      if (!item) return { ok: false, message: "That item was not found." } as const;
-      const siblings = await tx
-        .select({ id: quickChoices.id, sortOrder: quickChoices.sortOrder })
-        .from(quickChoices)
-        .where(eq(quickChoices.list, item.list))
-        .orderBy(asc(quickChoices.sortOrder), asc(quickChoices.label));
-      const i = siblings.findIndex((s) => s.id === id);
-      const j = direction === "up" ? i - 1 : i + 1;
-      if (j < 0 || j >= siblings.length) return { ok: true } as const;
-      // Renumber the list so the swap always works, even if two items shared a number.
-      const order = siblings.map((s) => s.id);
-      [order[i], order[j]] = [order[j], order[i]];
-      for (const [n, sid] of order.entries()) {
-        await tx.update(quickChoices).set({ sortOrder: (n + 1) * 10 }).where(eq(quickChoices.id, sid));
+      const current = await tx.select({ id: quickChoices.id }).from(quickChoices).where(eq(quickChoices.list, list));
+      const known = new Set(current.map((c) => c.id));
+      if (orderedIds.length !== known.size || new Set(orderedIds).size !== known.size || !orderedIds.every((id) => known.has(id))) {
+        return { ok: false, message: "The list changed while you were moving items. Please try again." } as const;
       }
+      await tx.execute(sql`
+        update quick_choices q
+        set sort_order = o.n * 10
+        from unnest(string_to_array(${orderedIds.join(",")}, ',')::uuid[]) with ordinality as o(id, n)
+        where q.id = o.id and q.sort_order <> o.n * 10`);
       return { ok: true } as const;
     },
     database,

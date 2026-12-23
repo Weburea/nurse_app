@@ -5,7 +5,7 @@ import { afterAll, describe, expect, test, vi } from "vitest";
 import { hasTestDb, NURSE, TOBI } from "../db/test-db";
 import type { CurrentUser } from "@/lib/auth/access";
 import { NotAllowedError } from "@/lib/db/people";
-import { addChoice, getQuickChoices, moveChoice, renameChoice, setChoiceActive } from "@/lib/db/quick-choices";
+import { addChoice, getQuickChoices, renameChoice, reorderChoices, setChoiceActive } from "@/lib/db/quick-choices";
 import * as schema from "@/lib/db/schema";
 import { strictSslUrl } from "@/lib/db/url";
 import { createVisit, getVisitPerson, searchPeopleForVisit } from "@/lib/db/visits";
@@ -150,9 +150,18 @@ describe.skipIf(!hasTestDb)("New visit on the test branch", () => {
     const added = list.find((c) => c.label === name)!;
     expect(list.at(-1)?.id).toBe(added.id);
 
-    await moveChoice(nurse, added.id, "up", db);
+    // Drag the new item to the top.
+    const dragged = [added.id, ...list.filter((c) => c.id !== added.id).map((c) => c.id)];
+    expect(await reorderChoices(nurse, "complaint", dragged, db)).toEqual({ ok: true });
     list = (await getQuickChoices(nurse, true, db)).complaint;
-    expect(list.at(-2)?.id).toBe(added.id);
+    expect(list.map((c) => c.id)).toEqual(dragged);
+    // An order that leaves an item out, or mixes lists, is refused.
+    expect((await reorderChoices(nurse, "complaint", dragged.slice(1), db)).ok).toBe(false);
+    const placeId = (await getQuickChoices(nurse, true, db)).place[0].id;
+    expect((await reorderChoices(nurse, "complaint", [...dragged.slice(1), placeId], db)).ok).toBe(false);
+    await expect(reorderChoices(head, "complaint", dragged, db)).rejects.toBeInstanceOf(NotAllowedError);
+    // Put the starter order back for other tests.
+    await reorderChoices(nurse, "complaint", [...dragged.slice(1), added.id], db);
 
     await renameChoice(nurse, added.id, `${name} renamed`, db);
     await setChoiceActive(nurse, added.id, false, db);

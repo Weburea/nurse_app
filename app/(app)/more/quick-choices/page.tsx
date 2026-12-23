@@ -34,7 +34,13 @@ async function Lists() {
       {CHOICE_LISTS.map((list) => (
         <Card key={list}>
           <CardHeader title={LIST_NAMES[list]} />
-          <ListEditor list={list} title={LIST_NAMES[list]} items={choices[list]} />
+          {/* The key changes when the saved list changes, so the editor starts from the latest version. */}
+          <ListEditor
+            key={choices[list].map((c) => `${c.id}:${c.label}:${c.active}`).join("|")}
+            list={list}
+            title={LIST_NAMES[list]}
+            items={choices[list]}
+          />
         </Card>
       ))}
     </>
