@@ -1,29 +1,34 @@
 import type { Metadata } from "next";
-import { ClipboardList, Users } from "lucide-react";
+import { Suspense } from "react";
+import { z } from "zod";
+import { AppLoading } from "@/components/app-loading";
 import { PageHeader } from "@/components/page-header";
-import { LinkButton } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
+import { NewVisitForm } from "@/components/visits/new-visit-form";
+import { requireRole } from "@/lib/auth/session";
+import { getQuickChoices } from "@/lib/db/quick-choices";
+import { getVisitPerson } from "@/lib/db/visits";
 
 export const metadata: Metadata = { title: "New visit" };
 
-export default function NewVisitPage() {
+export default function NewVisitPage({ searchParams }: PageProps<"/visits/new">) {
   return (
     <>
       <PageHeader title="New visit" />
-
-      <Card>
-        <EmptyState
-          icon={<ClipboardList />}
-          title="Add people first"
-          text="A visit starts by choosing who came to the clinic. Once pupils and staff are added in People, you can log their visits here."
-          action={
-            <LinkButton href="/people" variant="secondary" icon={<Users aria-hidden className="size-5" />}>
-              Go to People
-            </LinkButton>
-          }
-        />
-      </Card>
+      <Suspense fallback={<AppLoading />}>
+        <NewVisit searchParams={searchParams} />
+      </Suspense>
     </>
   );
+}
+
+/** ?person=<id> starts with that person chosen, for example from their profile. */
+async function NewVisit({ searchParams }: { searchParams: PageProps<"/visits/new">["searchParams"] }) {
+  const nurse = await requireRole("nurse");
+  const { person } = await searchParams;
+  const personId = z.guid().safeParse(person);
+  const [choices, initialPerson] = await Promise.all([
+    getQuickChoices(nurse),
+    personId.success ? getVisitPerson(nurse, personId.data) : Promise.resolve(null),
+  ]);
+  return <NewVisitForm choices={choices} initialPerson={initialPerson} />;
 }

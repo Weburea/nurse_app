@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { ClipboardList, FileText, HeartPulse, Mail, Phone, Pill, Users } from "lucide-react";
+import { ClipboardList, FileText, HeartPulse, Mail, Phone, Pill, Plus, Users } from "lucide-react";
 import { z } from "zod";
 import { AppLoading } from "@/components/app-loading";
 import { PageHeader } from "@/components/page-header";
@@ -64,9 +64,16 @@ async function Profile({ params }: { params: PageProps<"/people/[id]">["params"]
         title={p.fullName}
         intro={`${who}${age !== null ? `, ${age} years old` : ""}`}
         action={
-          <LinkButton href={`/people/${p.id}/edit`} variant="secondary">
-            Edit
-          </LinkButton>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            {p.active && (
+              <LinkButton href={`/visits/new?person=${p.id}`} icon={<Plus aria-hidden className="size-5" />}>
+                New visit
+              </LinkButton>
+            )}
+            <LinkButton href={`/people/${p.id}/edit`} variant="secondary">
+              Edit
+            </LinkButton>
+          </div>
         }
       />
       {!p.active && (

@@ -1,5 +1,6 @@
 import { and, eq, ne } from "drizzle-orm";
-import { KeyRound, UserPlus, UserRound } from "lucide-react";
+import { KeyRound, ListChecks, UserPlus, UserRound } from "lucide-react";
+import { LinkButton } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { StatusLabel } from "@/components/ui/status-label";
 import { requireUser } from "@/lib/auth/session";
@@ -36,6 +37,18 @@ export async function AccountSection() {
         </div>
         <SignOutButtons />
       </Card>
+
+      {user.role === "nurse" && (
+        <Card>
+          <CardHeader title="Quick choices" icon={<ListChecks />} />
+          <p className="mb-4 text-body text-muted">
+            The complaints, places, causes, first aid and follow-up buttons on New visit. Add your own, rename, reorder or hide them.
+          </p>
+          <LinkButton href="/more/quick-choices" variant="secondary">
+            Edit quick choices
+          </LinkButton>
+        </Card>
+      )}
 
       {user.role === "nurse" && (
         <Card>

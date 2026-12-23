@@ -36,6 +36,13 @@
       "when": 1797934539293,
       "tag": "0004_parent_form_import",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797987913028,
+      "tag": "0005_quick_choices",
+      "breakpoints": true
     }
   ]
 }

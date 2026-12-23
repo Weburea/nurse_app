@@ -273,6 +273,19 @@ export const importBatches = pgTable("import_batches", {
 	check("import_batches_check", sql`(undone_at IS NULL) = (undone_by IS NULL)`),
 ]);
 
+export const quickChoices = pgTable("quick_choices", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	list: text().notNull(),
+	label: text().notNull(),
+	sortOrder: integer("sort_order").default(0).notNull(),
+	active: boolean().default(true).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+}, (table) => [
+	uniqueIndex("quick_choices_once").using("btree", sql`list`, sql`lower(label)`),
+	check("quick_choices_list_check", sql`list = ANY (ARRAY['complaint'::text, 'place'::text, 'cause'::text, 'first_aid'::text, 'follow_up'::text])`),
+	check("quick_choices_label_check", sql`(length(TRIM(BOTH FROM label)) >= 1) AND (length(TRIM(BOTH FROM label)) <= 80)`),
+]);
+
 export const authUsers = pgTable("auth_users", {
 	id: text().primaryKey().notNull(),
 	name: text().notNull(),

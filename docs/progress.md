@@ -2,7 +2,7 @@
 
 Update this file at the end of every prompt.
 
-**Next prompt:** 11
+**Next prompt:** 12
 **Live address:** https://nurse-app-rust.vercel.app
 
 | Prompt | Status | Notes |
@@ -17,7 +17,7 @@ Update this file at the end of every prompt.
 | 8 PIN and roles | Done | 6-digit PIN on first sign-in, home screen guide, lock after 10 minutes (server and phone), 5 wrong PINs signs out that device, nurse-only People and visits. 63 tests pass |
 | 9 People | Done | List with search and filters, full profile with allergies and conditions first, add and edit with similar-name warning, mark as left. 86 tests pass |
 | 10 Import | Done | People, Import: choose CSV (read on the device only), match columns, choose date order, check rows, import, undo whole import. Example file with 10 invented people. 106 tests pass |
-| 11 Log a visit | Not started | |
+| 11 Log a visit | Done | New visit: pick person (allergies and conditions at once), tap complaint, place, cause, first aid, follow-up, then temperature and notes; time defaults to now; review before saving; asks about future or out-of-hours times; double Save makes one visit. Quick choices editable in More. 121 tests pass |
 | 12 Updates and undo | Not started | |
 | 13 Medicine check | Not started | |
 | 14 Today dashboard | Not started | |
@@ -95,3 +95,10 @@ Agreed in prompt 1. Ask before each database change, as usual.
 - **Example file:** `tests/fixtures/parent-form-example.csv` (10 invented people). `.gitignore` allows CSV files in `tests/fixtures/` only.
 - **Connection problems:** pages show "The records could not be reached" with Try again (`app/(app)/error.tsx`, `app/(auth)/error.tsx`). On this computer, the DNS service 8.8.8.8 sometimes times out; 1.1.1.1 works. This is the network, not the app.
 - **Test names** that must not look alike use letters only (`uniqueWord()` in the People tests), because similar-name checks ignore numbers.
+- **Quick choices (agreed 23/12/2026, migration 0005):** `quick_choices` holds the New visit buttons (complaint, place, cause, first aid, follow-up). Starter lists come from the paper log's layout. The nurse adds, renames, reorders and hides them at More, Quick choices. Hidden items stay in old visits. Edits are kept in the history; the starters were added before the history trigger, because a migration has no user.
+- **New visit** (`components/visits/new-visit-form.tsx`): several taps become one log line ("Headache, Cough"), like the paper book. Medicines and check-back times are left for prompts 13 and 18; "Decide later" leaves `check_back_choice` as not_chosen.
+- **Times:** stored in UTC, shown in Lagos as "Tuesday 22/12/2026, 9:30 AM" (`lib/visits/rules.ts`). A time more than 5 minutes ahead, before 8:00 AM, after 3:30 PM, or at a weekend needs "Yes, this time is right", checked on the server too.
+- **Double Save:** the owner did not want a new column (23/12/2026). Instead the save takes a short per-person lock, and an identical visit by the same nurse in the last 10 minutes is returned instead of creating another. Tested with two saves at the same moment.
+- **Typed text and the internet:** the form lives only in the page's memory, never in device storage, so no health details stay on the device. If a save fails, it says "Not saved yet" and keeps everything. A full page refresh loses unsaved entries.
+- **esbuild** inside drizzle-kit was damaged on this computer (23/12/2026: 1.5 MB instead of 10 MB). Fixed by reinstalling it from the lockfile. If drizzle-kit says "The service was stopped" again, do the same.
+- **Builds need the internet** for the Inter font (Google Fonts). A `next/font` error during build is the network, not the code.
