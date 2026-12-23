@@ -1,34 +1,9 @@
 // Generated from the database with drizzle-kit pull, then times switched to Date values.
 // Do not edit by hand: change db/schema.sql, add a migration, apply it, and pull again.
-import { pgTable, index, check, uuid, text, date, boolean, timestamp, foreignKey, uniqueIndex, numeric, unique, integer, bigint, jsonb, pgView } from "drizzle-orm/pg-core"
+import { pgTable, index, foreignKey, uuid, text, check, boolean, uniqueIndex, timestamp, date, numeric, unique, integer, bigint, jsonb, pgView } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 
 
-
-export const people = pgTable("people", {
-	id: uuid().defaultRandom().primaryKey().notNull(),
-	kind: text().notNull(),
-	fullName: text("full_name").notNull(),
-	sex: text(),
-	dateOfBirth: date("date_of_birth"),
-	className: text("class_name"),
-	bloodGroup: text("blood_group"),
-	genotype: text(),
-	conditions: text(),
-	surgeries: text(),
-	dietaryNeeds: text("dietary_needs"),
-	vaccines: text().array(),
-	allergyStatus: text("allergy_status").default('not_recorded').notNull(),
-	active: boolean().default(true).notNull(),
-	createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
-	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
-}, (table) => [
-	index("people_name_idx").using("btree", sql`lower(full_name)`),
-	check("people_kind_check", sql`kind = ANY (ARRAY['pupil'::text, 'staff'::text])`),
-	check("people_sex_check", sql`sex = ANY (ARRAY['F'::text, 'M'::text])`),
-	check("people_blood_group_check", sql`blood_group = ANY (ARRAY['A+'::text, 'A-'::text, 'B+'::text, 'B-'::text, 'AB+'::text, 'AB-'::text, 'O+'::text, 'O-'::text])`),
-	check("people_allergy_status_check", sql`allergy_status = ANY (ARRAY['not_recorded'::text, 'none'::text, 'listed'::text])`),
-]);
 
 export const allergies = pgTable("allergies", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
@@ -76,6 +51,46 @@ export const medicineConsents = pgTable("medicine_consents", {
 			foreignColumns: [people.id],
 			name: "medicine_consents_person_id_fkey"
 		}).onDelete("cascade"),
+]);
+
+export const people = pgTable("people", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	kind: text().notNull(),
+	fullName: text("full_name").notNull(),
+	sex: text(),
+	dateOfBirth: date("date_of_birth"),
+	className: text("class_name"),
+	bloodGroup: text("blood_group"),
+	genotype: text(),
+	conditions: text(),
+	surgeries: text(),
+	dietaryNeeds: text("dietary_needs"),
+	vaccines: text().array(),
+	allergyStatus: text("allergy_status").default('not_recorded').notNull(),
+	active: boolean().default(true).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+	prescriptions: text(),
+	mobilityNeeds: text("mobility_needs"),
+	menstruation: text(),
+	allergyNotes: text("allergy_notes"),
+	parentFormAt: timestamp("parent_form_at", { withTimezone: true, mode: 'date' }),
+	agreementsAccepted: boolean("agreements_accepted"),
+	notebookNumber: text("notebook_number"),
+	importBatchId: uuid("import_batch_id"),
+}, (table) => [
+	index("people_import_batch_idx").using("btree", table.importBatchId.asc().nullsLast().op("uuid_ops")).where(sql`(import_batch_id IS NOT NULL)`),
+	index("people_name_idx").using("btree", sql`lower(full_name)`),
+	foreignKey({
+			columns: [table.importBatchId],
+			foreignColumns: [importBatches.id],
+			name: "people_import_batch_id_fkey"
+		}),
+	check("people_kind_check", sql`kind = ANY (ARRAY['pupil'::text, 'staff'::text])`),
+	check("people_sex_check", sql`sex = ANY (ARRAY['F'::text, 'M'::text])`),
+	check("people_allergy_status_check", sql`allergy_status = ANY (ARRAY['not_recorded'::text, 'none'::text, 'listed'::text])`),
+	check("people_menstruation_check", sql`menstruation = ANY (ARRAY['yes'::text, 'no'::text, 'not_applicable'::text])`),
+	check("people_blood_group_check", sql`blood_group = ANY (ARRAY['A+'::text, 'A-'::text, 'B+'::text, 'B-'::text, 'AB+'::text, 'AB-'::text, 'O+'::text, 'O-'::text, 'unknown'::text])`),
 ]);
 
 export const visits = pgTable("visits", {
@@ -234,6 +249,28 @@ export const auditLog = pgTable("audit_log", {
 	changedAt: timestamp("changed_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
 }, (table) => [
 	index("audit_log_row_idx").using("btree", table.tableName.asc().nullsLast().op("text_ops"), table.rowId.asc().nullsLast().op("text_ops"), table.changedAt.desc().nullsFirst().op("text_ops")),
+]);
+
+export const importBatches = pgTable("import_batches", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	peopleCount: integer("people_count").notNull(),
+	createdBy: uuid("created_by").notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+	undoneAt: timestamp("undone_at", { withTimezone: true, mode: 'date' }),
+	undoneBy: uuid("undone_by"),
+}, (table) => [
+	foreignKey({
+			columns: [table.createdBy],
+			foreignColumns: [appUsers.id],
+			name: "import_batches_created_by_fkey"
+		}),
+	foreignKey({
+			columns: [table.undoneBy],
+			foreignColumns: [appUsers.id],
+			name: "import_batches_undone_by_fkey"
+		}),
+	check("import_batches_people_count_check", sql`people_count >= 0`),
+	check("import_batches_check", sql`(undone_at IS NULL) = (undone_by IS NULL)`),
 ]);
 
 export const authUsers = pgTable("auth_users", {

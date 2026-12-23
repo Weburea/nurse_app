@@ -14,6 +14,14 @@ import { namesLookAlike } from "@/lib/people/similar";
 
 vi.mock("@/lib/db/client", () => ({ db: {} }));
 
+/**
+ * A made-up word, different every run. Letters only, because similar-name
+ * checks ignore numbers, so "Pupil 1" and "Pupil 2" would look alike.
+ */
+function uniqueWord(): string {
+  return Date.now().toString(36).replace(/\d/g, (d) => "qwrtypsdfg"[Number(d)]) + "x";
+}
+
 const ADA = "10000000-0000-0000-0000-000000000002";
 const TEACHER = "10000000-0000-0000-0000-000000000003";
 const nurse: CurrentUser = { id: NURSE, name: "Test Nurse", email: "test.nurse@example.com", role: "nurse" };
@@ -136,7 +144,10 @@ describe.skipIf(!hasTestDb)("People on the test branch", () => {
     const staff = await listPeople(nurse, { kind: "staff" }, db);
     expect(staff.length).toBeGreaterThan(0);
     expect(staff.every((p) => p.kind === "staff")).toBe(true);
-    expect((await listPeople(nurse, { className: "Toddler Class" }, db)).map((p) => p.fullName)).toEqual(["Ngozi Demo"]);
+    // Other test files may add people at the same time, so check membership rather than an exact list.
+    const toddlers = await listPeople(nurse, { className: "Toddler Class" }, db);
+    expect(toddlers.map((p) => p.fullName)).toContain("Ngozi Demo");
+    expect(toddlers.every((p) => p.className === "Toddler Class")).toBe(true);
   });
 
   test("the head cannot list, open, search or save people", async () => {
@@ -174,7 +185,7 @@ describe.skipIf(!hasTestDb)("People on the test branch", () => {
   test("allergies, contacts and consent are saved, changed and cleared correctly", async () => {
     const values: PersonFormValues = {
       ...emptyPersonValues(),
-      fullName: `Zainab Unique ${Date.now()}`,
+      fullName: `Zainab ${uniqueWord()}`,
       allergyStatus: "listed",
       allergies: [{ substance: "Peanuts", reaction: "Swelling" }],
       contacts: [{ fullName: "Parent Unique", relation: "Mother", phone: "+234 800 111 2222", email: "", isPrimary: true }],
@@ -205,16 +216,17 @@ describe.skipIf(!hasTestDb)("People on the test branch", () => {
   });
 
   test("someone marked as left is hidden from lists but kept, and can come back", async () => {
-    const saved = await savePerson(nurse, personInput.parse({ ...emptyPersonValues(), fullName: `Leaving Pupil ${Date.now()}` }), null, db);
+    const word = uniqueWord();
+    const saved = await savePerson(nurse, personInput.parse({ ...emptyPersonValues(), fullName: `Leaving ${word}` }), null, db);
     if (!saved.ok) throw new Error("expected save");
     made.push(saved.id);
 
     expect(await setPersonActive(nurse, saved.id, false, db)).toBe(true);
-    expect((await listPeople(nurse, { q: "Leaving Pupil" }, db)).length).toBe(0);
-    expect((await listPeople(nurse, { q: "Leaving Pupil", showLeft: true }, db)).length).toBe(1);
+    expect((await listPeople(nurse, { q: word }, db)).length).toBe(0);
+    expect((await listPeople(nurse, { q: word, showLeft: true }, db)).length).toBe(1);
     expect(await getPersonProfile(nurse, saved.id, db)).not.toBeNull();
 
     await setPersonActive(nurse, saved.id, true, db);
-    expect((await listPeople(nurse, { q: "Leaving Pupil" }, db)).length).toBe(1);
+    expect((await listPeople(nurse, { q: word }, db)).length).toBe(1);
   });
 });

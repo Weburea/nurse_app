@@ -21,7 +21,6 @@ type Props = {
   schoolYear: string;
 };
 
-type Vaccine = (typeof VACCINES)[number];
 
 export function PersonForm({ personId, initial, schoolYear }: Props) {
   const router = useRouter();
@@ -179,6 +178,16 @@ export function PersonForm({ personId, initial, schoolYear }: Props) {
             state={fieldState("dateOfBirth")}
             message={err("dateOfBirth")}
           />
+          <TextField
+            id="notebookNumber"
+            label="Notebook number"
+            optional
+            hint="The serial number from the old paper notebook, if there is one"
+            value={v.notebookNumber ?? ""}
+            onChange={(e) => set("notebookNumber", e.currentTarget.value)}
+            state={fieldState("notebookNumber")}
+            message={err("notebookNumber")}
+          />
         </div>
       </Card>
 
@@ -262,6 +271,17 @@ export function PersonForm({ personId, initial, schoolYear }: Props) {
               </Button>
             </div>
           )}
+          <TextArea
+            id="allergyNotes"
+            label="Parent's own words about allergies"
+            optional
+            rows={2}
+            hint="As written on the parent form, including any treatment they mention"
+            value={v.allergyNotes ?? ""}
+            onChange={(e) => set("allergyNotes", e.currentTarget.value)}
+            state={fieldState("allergyNotes")}
+            message={err("allergyNotes")}
+          />
         </div>
       </Card>
 
@@ -292,6 +312,7 @@ export function PersonForm({ personId, initial, schoolYear }: Props) {
                   {b}
                 </option>
               ))}
+              <option value="unknown">Not known (the parent&apos;s answer)</option>
             </SelectField>
             <SelectField
               id="genotype"
@@ -327,6 +348,42 @@ export function PersonForm({ personId, initial, schoolYear }: Props) {
             state={fieldState("dietaryNeeds")}
             message={err("dietaryNeeds")}
           />
+          <TextArea
+            id="prescriptions"
+            label="Prescription medicines"
+            optional
+            rows={2}
+            hint="Medicines they already take, and what for. Write None if they said none."
+            value={v.prescriptions ?? ""}
+            onChange={(e) => set("prescriptions", e.currentTarget.value)}
+            state={fieldState("prescriptions")}
+            message={err("prescriptions")}
+          />
+          <TextArea
+            id="mobilityNeeds"
+            label="Mobility"
+            optional
+            rows={2}
+            hint="Anything that could slow them down in an evacuation. Write None if they said none."
+            value={v.mobilityNeeds ?? ""}
+            onChange={(e) => set("mobilityNeeds", e.currentTarget.value)}
+            state={fieldState("mobilityNeeds")}
+            message={err("mobilityNeeds")}
+          />
+          {v.kind === "pupil" && (
+            <ChoiceChips
+              name="menstruation"
+              legend="Has started menstruating"
+              choices={[
+                { value: "yes", label: "Yes" },
+                { value: "no", label: "No" },
+                { value: "not_applicable", label: "Not applicable" },
+                { value: "", label: "Not recorded" },
+              ]}
+              value={[v.menstruation ?? ""]}
+              onChange={([m]) => set("menstruation", m === "yes" || m === "no" || m === "not_applicable" ? m : "")}
+            />
+          )}
           <ChoiceChips
             name="vaccinesRecorded"
             legend="Immunisations"
@@ -346,9 +403,13 @@ export function PersonForm({ personId, initial, schoolYear }: Props) {
               legend="Which immunisations"
               hideLegend
               pick="many"
-              choices={VACCINES.map((x) => ({ value: x, label: x }))}
+              // Our list, plus any other names written on the parent form.
+              choices={[...VACCINES, ...v.vaccines.filter((x) => !(VACCINES as readonly string[]).includes(x))].map((x) => ({
+                value: x,
+                label: x,
+              }))}
               value={v.vaccines}
-              onChange={(list) => set("vaccines", list as Vaccine[])}
+              onChange={(list) => set("vaccines", list)}
             />
           )}
         </div>

@@ -1,6 +1,6 @@
 import type { PersonProfile } from "@/lib/db/people";
 import { CONSENT_MEDICINES, type ConsentAnswer } from "./display";
-import { BLOOD_GROUPS, GENOTYPES, VACCINES, type PersonFormValues } from "./form";
+import { BLOOD_GROUPS, GENOTYPES, type PersonFormValues } from "./form";
 
 type Consents = PersonFormValues["consents"];
 
@@ -21,6 +21,11 @@ export function emptyPersonValues(): PersonFormValues {
     conditions: "",
     surgeries: "",
     dietaryNeeds: "",
+    prescriptions: "",
+    mobilityNeeds: "",
+    menstruation: "",
+    allergyNotes: "",
+    notebookNumber: "",
     vaccines: null,
     allergyStatus: "not_recorded",
     allergies: [],
@@ -29,9 +34,6 @@ export function emptyPersonValues(): PersonFormValues {
     confirmedDifferent: [],
   };
 }
-
-type Vaccine = (typeof VACCINES)[number];
-const isVaccine = (v: string): v is Vaccine => (VACCINES as readonly string[]).includes(v);
 
 const pick = <T extends string>(options: readonly T[], value: string | null): T | "" =>
   value && (options as readonly string[]).includes(value) ? (value as T) : "";
@@ -46,12 +48,18 @@ export function profileToValues(p: PersonProfile): PersonFormValues {
     sex: p.sex === "F" || p.sex === "M" ? p.sex : "",
     dateOfBirth: p.dateOfBirth ?? "",
     className: p.className ?? "",
-    bloodGroup: pick(BLOOD_GROUPS, p.bloodGroup),
+    bloodGroup: p.bloodGroup === "unknown" ? "unknown" : pick(BLOOD_GROUPS, p.bloodGroup),
     genotype: pick(GENOTYPES, p.genotype),
     conditions: p.conditions ?? "",
     surgeries: p.surgeries ?? "",
     dietaryNeeds: p.dietaryNeeds ?? "",
-    vaccines: p.vaccines === null ? null : p.vaccines.filter(isVaccine),
+    prescriptions: p.prescriptions ?? "",
+    mobilityNeeds: p.mobilityNeeds ?? "",
+    menstruation:
+      p.menstruation === "yes" || p.menstruation === "no" || p.menstruation === "not_applicable" ? p.menstruation : "",
+    allergyNotes: p.allergyNotes ?? "",
+    notebookNumber: p.notebookNumber ?? "",
+    vaccines: p.vaccines,
     allergyStatus: p.allergyStatus === "none" || p.allergyStatus === "listed" ? p.allergyStatus : "not_recorded",
     allergies: p.allergies.map((a) => ({ id: a.id, substance: a.substance, reaction: a.reaction ?? "" })),
     contacts: p.contacts.map((c) => ({

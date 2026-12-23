@@ -28,6 +28,8 @@ yarn-error.log*
 *.csv
 *.xlsx
 *.dump
+# Invented example files only (prompt 10)
+!tests/fixtures/*.csv
 
 # Template screenshots: for looking at, not for publishing
 /design-reference/

@@ -2,7 +2,7 @@
 
 Update this file at the end of every prompt.
 
-**Next prompt:** 10
+**Next prompt:** 11
 **Live address:** https://nurse-app-rust.vercel.app
 
 | Prompt | Status | Notes |
@@ -16,7 +16,7 @@ Update this file at the end of every prompt.
 | 7 Sign in | Done, live | Better Auth 1.7, no public sign-up, invite (48 h) and reset (24 h) links, 30-day sessions, sign out of all devices, 5 tries per 5 minutes. 47 tests pass |
 | 8 PIN and roles | Done | 6-digit PIN on first sign-in, home screen guide, lock after 10 minutes (server and phone), 5 wrong PINs signs out that device, nurse-only People and visits. 63 tests pass |
 | 9 People | Done | List with search and filters, full profile with allergies and conditions first, add and edit with similar-name warning, mark as left. 86 tests pass |
-| 10 Import | Not started | |
+| 10 Import | Done | People, Import: choose CSV (read on the device only), match columns, choose date order, check rows, import, undo whole import. Example file with 10 invented people. 106 tests pass |
 | 11 Log a visit | Not started | |
 | 12 Updates and undo | Not started | |
 | 13 Medicine check | Not started | |
@@ -90,3 +90,8 @@ Agreed in prompt 1. Ask before each database change, as usual.
 - The test seed now uses the current school year, so consent tests keep working after August.
 - **Database pool** listens for dropped connections and has a 10-second connect timeout, so a network drop cannot crash the server.
 - **Network note:** tests and local runs reach Neon in Frankfurt over the internet. A slow or dropped connection shows as `ETIMEDOUT`. Run again; it is not a code fault.
+- **Parent form fields (agreed 22/12/2026, migration 0004):** people gained prescriptions, mobility_needs, menstruation, allergy_notes (the parent's own words), parent_form_at, agreements_accepted, notebook_number and import_batch_id. Blood group may be `unknown` (the parent's "Not known"), different from blank. The physician is saved as a contact with relation "Doctor", only when a phone number is given. Unticked medicine boxes on an answered form count as refused; a blank answer saves nothing (not recorded).
+- **Import:** `lib/import/` reads the CSV, matches columns, reads dates and answers. The file is read in the browser and never uploaded or kept. The server checks every row again (`lib/import/schema.ts`) and saves the whole import in one transaction (`lib/db/imports.ts`). "Undo" removes everyone from that import unless a visit has been logged for one of them. Removed records stay in the history.
+- **Example file:** `tests/fixtures/parent-form-example.csv` (10 invented people). `.gitignore` allows CSV files in `tests/fixtures/` only.
+- **Connection problems:** pages show "The records could not be reached" with Try again (`app/(app)/error.tsx`, `app/(auth)/error.tsx`). On this computer, the DNS service 8.8.8.8 sometimes times out; 1.1.1.1 works. This is the network, not the app.
+- **Test names** that must not look alike use letters only (`uniqueWord()` in the People tests), because similar-name checks ignore numbers.

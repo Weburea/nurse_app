@@ -27,12 +27,20 @@ create table people (
   sex             text check (sex in ('F', 'M')),
   date_of_birth   date,
   class_name      text,
-  blood_group     text check (blood_group in ('A+','A-','B+','B-','AB+','AB-','O+','O-')),
+  -- 'unknown' is the parent's "Not known", different from blank (not recorded).
+  blood_group     text check (blood_group in ('A+','A-','B+','B-','AB+','AB-','O+','O-','unknown')),
   genotype        text,
   conditions      text,
   surgeries       text,
   dietary_needs   text,
   vaccines        text[],
+  prescriptions        text,         -- medicines already taken, and what for
+  mobility_needs       text,         -- could slow evacuation in a fire
+  menstruation         text check (menstruation in ('yes', 'no', 'not_applicable')),
+  allergy_notes        text,         -- the parent's own words about allergies and treatment
+  parent_form_at       timestamptz,  -- when the parent submitted the form
+  agreements_accepted  boolean,      -- the four "I have read and understood" statements; null = not recorded
+  notebook_number      text,         -- serial number from the old paper notebook
   -- "not_recorded" and "none" mean different things. Never merge them.
   allergy_status  text not null default 'not_recorded'
                   check (allergy_status in ('not_recorded', 'none', 'listed')),
@@ -368,5 +376,21 @@ create table one_time_links (
 
 create trigger one_time_links_audit after insert or update or delete on one_time_links
   for each row execute function record_change('token_hash');
+
+-- Parent form import (prompt 10): one row per import, so a whole import can be undone.
+create table import_batches (
+  id            uuid primary key default gen_random_uuid(),
+  people_count  integer not null check (people_count >= 0),
+  created_by    uuid not null references app_users(id),
+  created_at    timestamptz not null default now(),
+  undone_at     timestamptz,
+  undone_by     uuid references app_users(id),
+  check ((undone_at is null) = (undone_by is null))
+);
+create trigger import_batches_audit after insert or update or delete on import_batches
+  for each row execute function record_change();
+
+alter table people add column import_batch_id uuid references import_batches(id);
+create index people_import_batch_idx on people (import_batch_id) where import_batch_id is not null;
 
 commit;

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { ClipboardList, HeartPulse, Mail, Phone, Pill, Users } from "lucide-react";
+import { ClipboardList, FileText, HeartPulse, Mail, Phone, Pill, Users } from "lucide-react";
 import { z } from "zod";
 import { AppLoading } from "@/components/app-loading";
 import { PageHeader } from "@/components/page-header";
@@ -24,6 +24,8 @@ import { formatDateTime } from "@/lib/time";
 import { LeftButton } from "./left-button";
 
 export const metadata: Metadata = { title: "Profile" };
+
+const MENSTRUATION_WORDS: Record<string, string> = { yes: "Yes", no: "No", not_applicable: "Not applicable" };
 
 const CONSENT_TONE: Record<ConsentAnswer, StatusTone> = { allowed: "good", refused: "alert", not_recorded: "waiting" };
 
@@ -82,8 +84,11 @@ async function Profile({ params }: { params: PageProps<"/people/[id]">["params"]
           <dl className="grid grid-cols-2 gap-4">
             <Detail label="Date of birth" value={formatDateOnly(p.dateOfBirth)} />
             <Detail label="Sex" value={p.sex === "F" ? "Female" : p.sex === "M" ? "Male" : NOT_RECORDED} />
-            <Detail label="Blood group" value={recorded(p.bloodGroup)} />
+            <Detail label="Blood group" value={p.bloodGroup === "unknown" ? "Not known (parent's answer)" : recorded(p.bloodGroup)} />
             <Detail label="Genotype" value={recorded(p.genotype)} />
+            <div className="col-span-2">
+              <Detail label="Prescription medicines" value={recorded(p.prescriptions)} />
+            </div>
             <div className="col-span-2">
               <Detail label="Past surgery" value={recorded(p.surgeries)} />
             </div>
@@ -91,8 +96,33 @@ async function Profile({ params }: { params: PageProps<"/people/[id]">["params"]
               <Detail label="Dietary needs" value={recorded(p.dietaryNeeds)} />
             </div>
             <div className="col-span-2">
+              <Detail label="Mobility" value={recorded(p.mobilityNeeds)} />
+            </div>
+            <div className="col-span-2">
               <Detail label="Immunisations" value={vaccinesText(p.vaccines)} />
             </div>
+            {p.kind === "pupil" && (
+              <div className="col-span-2">
+                <Detail label="Has started menstruating" value={MENSTRUATION_WORDS[p.menstruation ?? ""] ?? NOT_RECORDED} />
+              </div>
+            )}
+            {p.allergyNotes && (
+              <div className="col-span-2">
+                <Detail label="Parent's own words about allergies" value={p.allergyNotes} />
+              </div>
+            )}
+          </dl>
+        </Card>
+
+        <Card>
+          <CardHeader title="Parent form" icon={<FileText />} />
+          <dl className="grid grid-cols-2 gap-4">
+            <Detail label="Form sent" value={p.parentFormAt ? formatDateTime(p.parentFormAt) : NOT_RECORDED} />
+            <Detail
+              label="School agreements"
+              value={p.agreementsAccepted === null ? NOT_RECORDED : p.agreementsAccepted ? "All accepted" : "Not all accepted"}
+            />
+            <Detail label="Notebook number" value={recorded(p.notebookNumber)} />
           </dl>
         </Card>
 

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
-import { UserPlus, Users } from "lucide-react";
+import { Upload, UserPlus, Users } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { LinkButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -25,9 +25,14 @@ export default function PeoplePage({ searchParams }: PageProps<"/people">) {
         title="People"
         intro="Pupils and staff, with their allergies, contacts and medicine consent."
         action={
-          <LinkButton href="/people/new" icon={<UserPlus aria-hidden className="size-5" />}>
-            Add person
-          </LinkButton>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <LinkButton href="/people/new" icon={<UserPlus aria-hidden className="size-5" />}>
+              Add person
+            </LinkButton>
+            <LinkButton href="/people/import" variant="secondary" icon={<Upload aria-hidden className="size-5" />}>
+              Import
+            </LinkButton>
+          </div>
         }
       />
       <Suspense fallback={<Skeleton className="h-32 rounded-card" />}>
@@ -118,11 +123,16 @@ async function PeopleList({ searchParams }: { searchParams: Search }) {
           <EmptyState
             icon={<Users />}
             title="No people yet"
-            text="Add pupils and staff one at a time. Importing from the parent form comes in a later step."
+            text="Import pupils from the parent form, or add people one at a time."
             action={
-              <LinkButton href="/people/new" icon={<UserPlus aria-hidden className="size-5" />}>
-                Add person
-              </LinkButton>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <LinkButton href="/people/import" icon={<Upload aria-hidden className="size-5" />}>
+                  Import from the parent form
+                </LinkButton>
+                <LinkButton href="/people/new" variant="secondary" icon={<UserPlus aria-hidden className="size-5" />}>
+                  Add person
+                </LinkButton>
+              </div>
             }
           />
         )}

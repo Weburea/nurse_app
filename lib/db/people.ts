@@ -257,6 +257,11 @@ export async function savePerson(
     dietaryNeeds: input.dietaryNeeds,
     vaccines: input.vaccines,
     allergyStatus: input.allergyStatus,
+    prescriptions: input.prescriptions,
+    mobilityNeeds: input.mobilityNeeds,
+    menstruation: input.menstruation,
+    allergyNotes: input.allergyNotes,
+    notebookNumber: input.notebookNumber,
   };
 
   return writeAs(

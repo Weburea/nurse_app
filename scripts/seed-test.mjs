@@ -28,7 +28,7 @@ await client.connect();
 // TRUNCATE skips row triggers, so emptying needs no user and writes no history.
 await client.query(`
   truncate audit_log, reminders, medicines_given, visit_updates, visits,
-           medicine_consents, contacts, allergies, people, push_devices, one_time_links, auth_rate_limits
+           medicine_consents, contacts, allergies, people, import_batches, push_devices, one_time_links, auth_rate_limits
   restart identity cascade`);
 await client.query("begin");
 await client.query("select set_config('app.user_id', '00000000-0000-0000-0000-000000000001', true)");
